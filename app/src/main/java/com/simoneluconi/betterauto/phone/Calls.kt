@@ -50,7 +50,7 @@ data class CallInfo(
 
 /**
  * Phone calls, seen through [CarInCallService]: Android binds it for every call because BetterAuto
- * is a call companion app, so calls can be answered and controlled without being the phone app.
+ * is a call companion app ([CallAccess]), so calls can be answered and controlled without being the phone app.
  * All methods run on the main thread.
  */
 object Calls {

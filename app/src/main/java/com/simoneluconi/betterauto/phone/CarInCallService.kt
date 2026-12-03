@@ -10,7 +10,8 @@ import android.telecom.InCallService
 import androidx.annotation.RequiresApi
 
 /**
- * Bound by Android for every call, because the app holds CALL_COMPANION_APP (like smartwatch apps).
+ * Bound by Android for every call, like a smartwatch's app: through CALL_COMPANION_APP on older Android, through the
+ * MANAGE_ONGOING_CALLS app op on newer ones ([CallAccess]).
  * It shows nothing on the phone: the phone's own dialer keeps its screen. It only feeds [Calls].
  */
 class CarInCallService : InCallService() {

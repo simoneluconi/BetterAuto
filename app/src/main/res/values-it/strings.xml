@@ -314,6 +314,7 @@
     <string name="call_others">+%1$d chiamata</string>
     <string name="step_phone_title">Telefono e contatti</string>
     <string name="step_phone_text">Chiamate recenti, preferiti e rubrica sullo schermo dell\'auto, e chiamate gestite dall\'auto. L\'audio passa dal Bluetooth dell\'auto.</string>
+    <string name="step_phone_text_calls">Rubrica e chiamate recenti sono pronte. Sugli Android più recenti le chiamate compaiono in auto solo se BetterAuto può gestirle: con Shizuku lo fa da solo, altrimenti esegui una volta da un computer:</string>
     <string name="phone_settings_card">Schermata Home, aspetto, musica, voce e altro</string>
     <string name="nav_notifications">Notifiche</string>
     <string name="settings_no_apps">Ancora nessuna app</string>

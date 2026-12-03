@@ -69,6 +69,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.simoneluconi.betterauto.audio.CarAudio
 import com.simoneluconi.betterauto.audio.ShizukuAudio
+import com.simoneluconi.betterauto.phone.CallAccess
 import com.simoneluconi.betterauto.aap.AapTls
 import com.simoneluconi.betterauto.ui.CarIcon
 import com.simoneluconi.betterauto.ui.CarIcons
@@ -690,11 +691,14 @@ private fun voiceStep(context: Context): Step {
 
 private fun phoneStep(context: Context, request: () -> Unit): Step {
     val granted = PhonePermissions.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+    // Newer Android shows us the calls only with an app op the shell gives: Shizuku at the next connection, else adb
+    val callsBlocked = granted && !CallAccess.allowed(context) && ShizukuAudio.state(context) != ShizukuAudio.State.READY
     return Step(
         icon = CarIcons.Phone,
         title = context.getString(R.string.step_phone_title),
-        text = context.getString(R.string.step_phone_text),
-        state = if (granted) StepState.DONE else StepState.TODO,
+        text = context.getString(if (callsBlocked) R.string.step_phone_text_calls else R.string.step_phone_text),
+        state = if (callsBlocked) StepState.OPTIONAL else if (granted) StepState.DONE else StepState.TODO,
+        command = if (callsBlocked) CallAccess.command(context) else null,
         action = if (granted) null else context.getString(R.string.action_allow),
         onAction = request,
         link = if (granted) context.getString(R.string.step_change_in_settings) else null,

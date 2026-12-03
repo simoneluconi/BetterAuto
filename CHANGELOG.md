@@ -8,42 +8,29 @@ version and date.
 
 ### English
 
-- The touch fix for those adapters is remembered: from the next connection the first touch already lands right.
-  Settings › Advanced › Touch position sets it by hand (Auto, car's screen or picture).
-
-### Italiano
-
-- La correzione del tocco per quegli adattatori viene ricordata: dal collegamento successivo anche il primo tocco
-  va al posto giusto. Impostazioni › Avanzate › Posizione del tocco la sceglie a mano (automatico, schermo dell'auto o
-  immagine).
-
-## 0.4.2 (2026-12-03)
-
-### English
-
-- Touches landing in the wrong place on adapters that report the car's screen size but send touches in the
-  picture's (a Bytelink): taps low or right on the screen did nothing. BetterAuto notices and maps them right.
-- Phone apps open the first time on Android 17 too (the first try said "no association made").
-
-### Italiano
-
-- Tocchi nel punto sbagliato con gli adattatori che dichiarano lo schermo dell'auto ma mandano i tocchi in quello
-  dell'immagine (un Bytelink): i tocchi in basso o a destra non facevano niente. BetterAuto se ne accorge e li mette
-  al posto giusto.
-- Le app del telefono si aprono già la prima volta anche su Android 17 (al primo tentativo diceva "no association
-  made").
-
-## 0.4.1 (2026-12-03)
-
-### English
-
 - Wireless adapters that never got past the first Bluetooth step (a Bytelink, and likely others) now connect:
   BetterAuto introduces itself to them as the official app does.
+- Touches landing in the wrong place on adapters that report the car's screen size but send touches in the
+  picture's (a Bytelink): taps low or right on the screen did nothing. BetterAuto notices, maps them right and
+  remembers it for that car. Settings › Advanced › Touch position sets it by hand (Auto, car's screen or picture).
+- Phone apps open the first time on Android 17 too (the first try said "no association made").
+- Calls show in the car again on newer Android (a Pixel on Android 17, likely Xiaomi phones too): Android stopped
+  showing them to BetterAuto. With Shizuku it is fixed by itself at the next connection; without, the phone app's
+  Phone step gives a command to run once from a computer.
 
 ### Italiano
 
 - Gli adattatori wireless che si fermavano al primo passo del Bluetooth (un Bytelink, e probabilmente altri) ora si
   collegano: BetterAuto si presenta come fa l'app ufficiale.
+- Tocchi nel punto sbagliato con gli adattatori che dichiarano lo schermo dell'auto ma mandano i tocchi in quello
+  dell'immagine (un Bytelink): i tocchi in basso o a destra non facevano niente. BetterAuto se ne accorge, li mette
+  al posto giusto e lo ricorda per quell'auto. Impostazioni › Avanzate › Posizione del tocco lo sceglie a mano
+  (automatico, schermo dell'auto o immagine).
+- Le app del telefono si aprono già la prima volta anche su Android 17 (al primo tentativo diceva "no association
+  made").
+- Le chiamate tornano a comparire in auto sugli Android più recenti (un Pixel con Android 17, probabilmente anche gli
+  Xiaomi): Android non le mostrava più a BetterAuto. Con Shizuku si sistema da solo al collegamento successivo; senza,
+  il passo Telefono dell'app dà un comando da eseguire una volta da un computer.
 
 ## 0.4.0 (2026-11-22)
 

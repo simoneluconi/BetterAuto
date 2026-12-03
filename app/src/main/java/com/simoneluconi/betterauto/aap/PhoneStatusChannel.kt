@@ -13,6 +13,7 @@ import android.os.Handler
 import android.os.Looper
 import com.google.protobuf.ByteString
 import com.simoneluconi.betterauto.EventLog
+import com.simoneluconi.betterauto.phone.CallAccess
 import com.simoneluconi.betterauto.phone.CallInfo
 import com.simoneluconi.betterauto.phone.CallPhase
 import com.simoneluconi.betterauto.phone.Calls
@@ -66,7 +67,7 @@ class PhoneStatusChannel(session: AapSession, channelId: Int, private val contex
     override fun onOpened() {
         // Without it Android never shows us the calls (no "in-call service bound" when one comes): seen on a Xiaomi
         val companion = context.checkSelfPermission(Manifest.permission.CALL_COMPANION_APP) == PackageManager.PERMISSION_GRANTED
-        EventLog.log("Calls: call companion permission ${if (companion) "granted" else "missing"}")
+        EventLog.log("Calls: call companion permission ${if (companion) "granted" else "missing"}, ongoing calls ${if (CallAccess.allowed(context)) "allowed" else "not allowed"}")
         val signal = PhoneSignal.of(context).map { it.level }.distinctUntilChanged()
         scope.launch {
             combine(Calls.all, signal) { calls, level -> snapshot(calls, level) }.collect(::sendIfChanged)

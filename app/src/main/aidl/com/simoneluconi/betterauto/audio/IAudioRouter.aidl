@@ -81,6 +81,11 @@ interface IAudioRouter {
      * 0 keeps its size); a null [surface] leaves it drawing nowhere, while the car shows something else.
      */
     void updateAppDisplay(int width, int height, int densityDpi, in Surface surface) = 18;
+    /**
+     * Lets the app manage ongoing calls (the MANAGE_ONGOING_CALLS app op), so Android binds its in-call service and
+     * the car sees the calls. Only for the app itself. Returns what the command said.
+     */
+    String allowOngoingCalls() = 19;
 
     /**
      * Stops every route and ends the process. Called by Shizuku when the app unbinds for good (fixed transaction

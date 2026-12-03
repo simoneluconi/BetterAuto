@@ -237,6 +237,12 @@ class AudioRouterService(private val context: Context) : IAudioRouter.Stub() {
         "exit $exit${if (output.isNotEmpty()) ", $output" else ""}"
     }.getOrElse { "failed: $it" }
 
+    /** Our own app only: Android then binds its in-call service for every call (see CallAccess). */
+    override fun allowOngoingCalls(): String = runCatching {
+        val (exit, output) = shell("appops", "set", context.packageName, "MANAGE_ONGOING_CALLS", "allow")
+        "exit $exit${if (output.isNotEmpty()) ", $output" else ""}"
+    }.getOrElse { "failed: $it" }
+
     private fun shell(vararg command: String): Pair<Int, String> {
         val process = ProcessBuilder(*command).redirectErrorStream(true).start()
         val output = process.inputStream.bufferedReader().readText().trim()

@@ -317,6 +317,7 @@
     <string name="call_others">+%1$d call</string>
     <string name="step_phone_title">Phone and contacts</string>
     <string name="step_phone_text">Recent calls, favorites and contacts on the car screen, and calls answered and controlled from the car. The audio goes through the car\'s Bluetooth.</string>
+    <string name="step_phone_text_calls">Contacts and recent calls are ready. On newer Android the calls show in the car only once BetterAuto may manage them: with Shizuku it does that by itself, otherwise run this once from a computer:</string>
     <string name="phone_settings_card">Home screen, display, music, voice and more</string>
     <string name="nav_notifications">Notifications</string>
     <string name="settings_no_apps">No apps yet</string>

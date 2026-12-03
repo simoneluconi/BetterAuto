@@ -144,6 +144,10 @@ object ShizukuAudio {
     fun bindNotificationListener(context: Context, component: ComponentName): String? =
         if (state(context) == State.READY) withService(context) { it.bindNotificationListener(component.flattenToString()) } else null
 
+    /** Lets our app manage ongoing calls, so Android shows it the calls; what the command said, null without Shizuku. */
+    fun allowOngoingCalls(context: Context): String? =
+        if (state(context) == State.READY) withService(context) { it.allowOngoingCalls() } else null
+
     /** The phone's real Bluetooth address through the shell service; null without Shizuku. */
     fun bluetoothAddress(context: Context): String? =
         if (state(context) == State.READY) withService(context) { it.bluetoothAddress() } else null

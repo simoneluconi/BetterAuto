@@ -20,6 +20,7 @@ import com.simoneluconi.betterauto.car.TouchSpace
 import com.simoneluconi.betterauto.media.KeyScrub
 import com.simoneluconi.betterauto.media.NowPlaying
 import com.simoneluconi.betterauto.notifications.CarNotifications
+import com.simoneluconi.betterauto.phone.CallAccess
 import com.simoneluconi.betterauto.phone.CallPhase
 import com.simoneluconi.betterauto.phone.Calls
 import com.simoneluconi.betterauto.settings.LauncherSettings
@@ -68,6 +69,8 @@ class Projection(val context: Context) {
             LauncherSettings.get(context).onSessionStart()
             NowPlaying.acquire(context) // released by stop(), which checks for a presentation
             CarNotifications.acquire(context)
+            // Before a call comes: without it newer Android never shows us the calls
+            Thread({ CallAccess.ensure(context) }, "BetterAuto-calls").start()
             EventLog.log("Projection started: ${width}x$height @ $densityDpi dpi")
         } catch (e: Exception) {
             EventLog.log("Projection failed: $e")
