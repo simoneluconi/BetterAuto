@@ -3,6 +3,7 @@ package com.simoneluconi.betterauto.settings
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.simoneluconi.betterauto.EventLog
 import com.simoneluconi.betterauto.car.TemperatureUnit
 import com.simoneluconi.betterauto.car.UnitSystem
 import com.simoneluconi.betterauto.projection.PhoneAppChoices
@@ -451,7 +452,11 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
     private var previousSection = Section.HOME
 
     fun setSection(value: Section) {
-        if (value != _section.value) previousSection = _section.value
+        if (value != _section.value) {
+            previousSection = _section.value
+            // What the driver opened: a log of a button that "did nothing" tells whether the touch got here
+            EventLog.log("Section: ${value.name.lowercase()}")
+        }
         saveEnum(KEY_SECTION, value, _section)
     }
 

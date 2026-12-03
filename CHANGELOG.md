@@ -6,6 +6,20 @@ version and date.
 
 ## Unreleased
 
+## 0.4.4 (2026-12-03)
+
+### English
+
+- "Call ended" no longer stays in the status bar after a call: a call hung up from the phone could leave it there
+  for hours.
+- The battery in the status bar shows a bolt while the phone charges.
+
+### Italiano
+
+- "Chiamata terminata" non resta più nella barra in alto dopo una chiamata: una chiamata chiusa dal telefono poteva
+  lasciarla lì per ore.
+- La batteria nella barra in alto mostra un fulmine mentre il telefono è in carica.
+
 ## 0.4.3 (2026-12-03)
 
 ### English

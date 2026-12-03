@@ -31,6 +31,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -312,9 +314,27 @@ private fun Battery(percent: Int, charging: Boolean) {
                 size = Size((body.width - inset * 1.5f) * percent / 100f, size.height - inset * 2),
                 cornerRadius = CornerRadius(2.dp.toPx()),
             )
+            // Charging: a bolt inside, as on the phone (the width stays the same). Outlined in the background color,
+            // so it shows over the fill and over the empty part alike
+            if (charging) {
+                val left = stroke / 2
+                val top = stroke / 2
+                fun at(x: Float, y: Float) = Offset(left + body.width * x, top + body.height * y)
+                val bolt = Path().apply {
+                    BoltShape.forEachIndexed { i, (x, y) -> at(x, y).let { if (i == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } }
+                    close()
+                }
+                drawPath(bolt, colors.bg, style = Stroke(stroke * 1.5f, join = StrokeJoin.Round))
+                drawPath(bolt, colors.text)
+            }
         }
         CarLabel("$percent%", 19.sp, colors.text, weight = FontWeight.Bold, tabularNumbers = true)
     }
 }
+
+/** The charging bolt's corners, as fractions of the battery's body. */
+private val BoltShape = listOf(
+    0.58f to -0.05f, 0.28f to 0.58f, 0.48f to 0.58f, 0.40f to 1.05f, 0.72f to 0.40f, 0.52f to 0.40f,
+)
 
 private fun faultCount(snapshot: VehicleSnapshot): Int = snapshot.diagnostics?.value?.size ?: 0

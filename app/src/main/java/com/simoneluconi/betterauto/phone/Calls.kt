@@ -96,6 +96,10 @@ object Calls {
         service = null
         serviceBound.value = false
         EventLog.log("Calls: in-call service unbound")
+        // Android unbinds once no call is left: nothing of them may stay on screen (a pretend call aside)
+        calls.forEach { it.unregisterCallback(callback) }
+        calls.clear()
+        _current.value?.takeIf { it !== simulated }?.let { if (it.phase == CallPhase.ENDED) clearLater(it) else show(emptyList()) }
     }
 
     internal fun onCallAdded(call: Call) {
@@ -299,6 +303,9 @@ object Calls {
         val info = info(call, others.size)
         show(listOf(info) + others.map { info(it, others.size) })
         lastShown = info
+        // A call hanging up (DISCONNECTING) already shows as ended: it must go away like one. Otherwise DISCONNECTED,
+        // finding it ended, left it there, and the status bar said "call ended" hours later
+        if (info.phase == CallPhase.ENDED) clearLater(info)
     }
 
     /** These calls are shown, the first one being [current]. */
