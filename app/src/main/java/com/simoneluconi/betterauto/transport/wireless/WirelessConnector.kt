@@ -82,7 +82,7 @@ class WirelessConnector(private val context: Context) : Closeable {
         check()
 
         enter(WirelessStep.WIFI_DETAILS)
-        val bootstrap = WirelessBootstrap(socket.inputStream, socket.outputStream)
+        val bootstrap = WirelessBootstrap(socket.inputStream, socket.outputStream, deviceSerial(context))
         val endpoint = withTimeout(BOOTSTRAP_TIMEOUT_MS, "WiFi details from $name") { bootstrap.negotiate() }
         check()
 
@@ -228,6 +228,15 @@ class WirelessConnector(private val context: Context) : Closeable {
 
         private const val KEY_DEVICE = "device"
         private const val KEY_DUAL_WIFI = "dual_wifi"
+        private const val KEY_DEVICE_SERIAL = "device_serial"
+
+        /** The id the head unit knows this phone by ([WirelessBootstrap]): made once, then always the same. */
+        @Synchronized
+        fun deviceSerial(context: Context): String {
+            val prefs = context.wirelessPrefs()
+            prefs.getString(KEY_DEVICE_SERIAL, null)?.let { return it }
+            return WirelessBootstrap.newDeviceSerial().also { prefs.edit { putString(KEY_DEVICE_SERIAL, it) } }
+        }
 
         /** Stay on the phone's own WiFi while on the head unit's: set through Shizuku before each join. */
         fun dualWifi(context: Context): Boolean =

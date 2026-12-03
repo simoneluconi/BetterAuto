@@ -6,6 +6,18 @@ version and date.
 
 ## Unreleased
 
+## 0.4.1 (2026-12-03)
+
+### English
+
+- Wireless adapters that never got past the first Bluetooth step (a Bytelink, and likely others) now connect:
+  BetterAuto introduces itself to them as the official app does.
+
+### Italiano
+
+- Gli adattatori wireless che si fermavano al primo passo del Bluetooth (un Bytelink, e probabilmente altri) ora si
+  collegano: BetterAuto si presenta come fa l'app ufficiale.
+
 ## 0.4.0 (2026-11-22)
 
 ### English
