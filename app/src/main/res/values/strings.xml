@@ -179,6 +179,9 @@
     <string name="option_celsius">°C</string>
     <string name="option_fahrenheit">°F</string>
     <string name="settings_debug">Debug overlay</string>
+    <string name="settings_touch_mapping">Touch position</string>
+    <string name="option_touch_declared">Car\'s screen</string>
+    <string name="option_touch_picture">Picture</string>
     <string name="settings_bar_apps">Apps in the bar</string>
     <string name="settings_option">%1$s: %2$s</string>
     <string name="option_auto">Auto</string>
@@ -828,6 +831,7 @@
     <string name="settings_engine_light_desc">A warning light in the top bar while the car reports fault codes; a tap shows them with their meaning.</string>
     <string name="settings_smart_home_car_desc">Connect your smart home and choose its devices in the BetterAuto app on the phone.</string>
     <string name="settings_debug_desc">Technical details over the car screen (frame rate, connection, audio), for troubleshooting.</string>
+    <string name="settings_touch_mapping_desc">How the car\'s touches are read. Auto works it out (some adapters state the car\'s screen size but send the picture\'s) and remembers it per car. Change it only if taps land off target.</string>
     <string name="settings_weather_desc">Which weather app\'s widget the car shows. Auto picks one by itself.</string>
     <string name="settings_voice_language_desc">The language voice commands are heard and answered in. Auto: among the phone\'s languages, the one of the SIM\'s country.</string>
     <string name="settings_formats_desc">How dates, times and numbers are written in the car. Auto: the phone\'s language for the SIM\'s country.</string>

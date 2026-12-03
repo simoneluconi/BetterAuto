@@ -176,6 +176,9 @@
     <string name="option_celsius">°C</string>
     <string name="option_fahrenheit">°F</string>
     <string name="settings_debug">Overlay di debug</string>
+    <string name="settings_touch_mapping">Posizione del tocco</string>
+    <string name="option_touch_declared">Schermo dell\'auto</string>
+    <string name="option_touch_picture">Immagine</string>
     <string name="settings_bar_apps">App nella barra</string>
     <string name="settings_option">%1$s: %2$s</string>
     <string name="option_auto">Automatico</string>
@@ -826,6 +829,7 @@
     <string name="settings_engine_light_desc">Una spia nella barra in alto quando l\'auto segnala codici di guasto; con un tocco li mostra con il loro significato.</string>
     <string name="settings_smart_home_car_desc">Collega la tua casa intelligente e scegli i dispositivi nell\'app BetterAuto sul telefono.</string>
     <string name="settings_debug_desc">Dettagli tecnici sopra lo schermo dell\'auto (fotogrammi, connessione, audio), per trovare i problemi.</string>
+    <string name="settings_touch_mapping_desc">Come vengono letti i tocchi dell\'auto. Automatico lo capisce da solo (alcuni adattatori dichiarano lo schermo dell\'auto ma mandano i tocchi in quello dell\'immagine) e lo ricorda per ogni auto. Da cambiare solo se i tocchi finiscono fuori posto.</string>
     <string name="settings_weather_desc">Di quale app meteo l\'auto mostra il widget. Automatico ne sceglie una da solo.</string>
     <string name="settings_voice_language_desc">La lingua in cui i comandi vocali ascoltano e rispondono. Automatico: tra le lingue del telefono, quella del paese della SIM.</string>
     <string name="settings_formats_desc">Come si scrivono date, ore e numeri in auto. Automatico: la lingua del telefono per il paese della SIM.</string>

@@ -85,6 +85,12 @@ enum class UiSize(val scale: Double) { SMALLER(0.9), AUTO(1.0), LARGER(1.1), LAR
 enum class AppFullscreenMode { WHEN_CHOSEN, PER_APP, ALWAYS }
 
 /**
+ * The space the car's touches are read in: the touchscreen the car declares, the video picture (adapters that declare
+ * the car's screen but send the picture's), or Auto: the declared one until a touch shows otherwise, remembered per car.
+ */
+enum class TouchMapping { AUTO, DECLARED, PICTURE }
+
+/**
  * Launcher preferences, persisted so the car screen comes back exactly as it was left.
  * Every setter saves immediately.
  */
@@ -379,6 +385,12 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
     val phoneAppFullscreen: StateFlow<AppFullscreenMode> = _phoneAppFullscreen
 
     fun setPhoneAppFullscreen(value: AppFullscreenMode) = saveEnum(KEY_PHONE_APP_FULLSCREEN, value, _phoneAppFullscreen)
+
+    private val _touchMapping = MutableStateFlow(enumOf(KEY_TOUCH_MAPPING, TouchMapping.AUTO))
+    /** How the car's touch coordinates are read, see [TouchMapping]. */
+    val touchMapping: StateFlow<TouchMapping> = _touchMapping
+
+    fun setTouchMapping(value: TouchMapping) = saveEnum(KEY_TOUCH_MAPPING, value, _touchMapping)
 
     private val _phoneFullscreenApps = MutableStateFlow(loadList(KEY_PHONE_FULLSCREEN_APPS))
     /** Phone apps last put on the whole screen from their panel, for [AppFullscreenMode.PER_APP]. */
@@ -688,6 +700,7 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
         private const val KEY_PHONE_POINTER_APPS = "phone_pointer_apps"
         private const val KEY_PHONE_APP_FULLSCREEN = "phone_app_fullscreen"
         private const val KEY_PHONE_FULLSCREEN_APPS = "phone_fullscreen_apps"
+        private const val KEY_TOUCH_MAPPING = "touch_mapping"
         private const val KEY_RECENT = "recent_apps"
         private const val MAX_RECENT = 4
 

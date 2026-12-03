@@ -9,11 +9,13 @@ version and date.
 ### English
 
 - The touch fix for those adapters is remembered: from the next connection the first touch already lands right.
+  Settings › Advanced › Touch position sets it by hand (Auto, car's screen or picture).
 
 ### Italiano
 
 - La correzione del tocco per quegli adattatori viene ricordata: dal collegamento successivo anche il primo tocco
-  va al posto giusto.
+  va al posto giusto. Impostazioni › Avanzate › Posizione del tocco la sceglie a mano (automatico, schermo dell'auto o
+  immagine).
 
 ## 0.4.2 (2026-12-03)
 

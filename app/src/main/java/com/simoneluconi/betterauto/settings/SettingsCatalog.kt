@@ -551,6 +551,15 @@ object SettingsCatalog {
             "unknown_audio", SettingsCategory.ADVANCED, R.string.settings_unknown_audio, R.string.settings_unknown_audio_desc, onOff,
             { it.unknownAudio }, LauncherSettings::setUnknownAudio,
         ),
+        ChoiceSetting(
+            "touch_mapping", SettingsCategory.ADVANCED, R.string.settings_touch_mapping, R.string.settings_touch_mapping_desc,
+            listOf(
+                SettingOption(TouchMapping.AUTO, R.string.option_auto),
+                SettingOption(TouchMapping.DECLARED, R.string.option_touch_declared),
+                SettingOption(TouchMapping.PICTURE, R.string.option_touch_picture),
+            ),
+            { it.touchMapping }, LauncherSettings::setTouchMapping,
+        ),
         ChoiceSetting("debug_overlay", SettingsCategory.ADVANCED, R.string.settings_debug, R.string.settings_debug_desc, onOff, { it.debugOverlay }, LauncherSettings::setDebugOverlay),
     )
 

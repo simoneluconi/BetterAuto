@@ -23,6 +23,7 @@ import com.simoneluconi.betterauto.notifications.CarNotifications
 import com.simoneluconi.betterauto.phone.CallPhase
 import com.simoneluconi.betterauto.phone.Calls
 import com.simoneluconi.betterauto.settings.LauncherSettings
+import com.simoneluconi.betterauto.settings.TouchMapping
 import com.simoneluconi.betterauto.voice.VoiceAssistant
 
 /**
@@ -127,7 +128,11 @@ class Projection(val context: Context) {
         val xs = IntArray(pointers.size) { pointers[it].x }
         val ys = IntArray(pointers.size) { pointers[it].y }
         val wasInFrame = space.inFrame
-        val (spaceWidth, spaceHeight) = space.size(xs, ys, width, height)
+        val (spaceWidth, spaceHeight) = when (LauncherSettings.get(context).touchMapping.value) {
+            TouchMapping.AUTO -> space.size(xs, ys, width, height)
+            TouchMapping.DECLARED -> touchWidth to touchHeight
+            TouchMapping.PICTURE -> width to height
+        }
         if (space.inFrame && !wasInFrame) {
             EventLog.log("Input: touch at ${xs[0]},${ys[0]} beyond the ${touchWidth}x$touchHeight touchscreen declared, taken in the ${width}x$height frame from now on")
             rememberTouchesInFrame(touchKey)
