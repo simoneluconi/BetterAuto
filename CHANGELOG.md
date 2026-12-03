@@ -6,6 +6,15 @@ version and date.
 
 ## Unreleased
 
+### English
+
+- The touch fix for those adapters is remembered: from the next connection the first touch already lands right.
+
+### Italiano
+
+- La correzione del tocco per quegli adattatori viene ricordata: dal collegamento successivo anche il primo tocco
+  va al posto giusto.
+
 ## 0.4.2 (2026-12-03)
 
 ### English

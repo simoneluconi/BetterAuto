@@ -37,9 +37,22 @@ class Projection(val context: Context) {
     private var height = 0
     private var touchDownTime = 0L
 
-    /** The space the car's touches are really in, for the touchscreen size it declared. */
-    private var touchSpace: Pair<Pair<Int, Int>, TouchSpace>? = null
+    /** The space the car's touches are really in, for the head unit and the sizes it declared. */
+    private var touchSpace: Pair<String, TouchSpace>? = null
     private var loggedTouches = 0
+
+    /** Make, model and software of the head unit, from its service discovery: what touch spaces are remembered by. */
+    @Volatile
+    var headUnit = ""
+
+    private fun touchPrefs() = context.getSharedPreferences("touch", Context.MODE_PRIVATE)
+
+    private fun touchesInFrame(key: String) = touchPrefs().getStringSet(KEY_IN_FRAME, emptySet())!!.contains(key)
+
+    private fun rememberTouchesInFrame(key: String) {
+        val prefs = touchPrefs()
+        prefs.edit().putStringSet(KEY_IN_FRAME, prefs.getStringSet(KEY_IN_FRAME, emptySet())!! + key).apply()
+    }
     private val keyDownTimes = HashMap<Int, Long>()
 
     fun start(surface: Surface, width: Int, height: Int, densityDpi: Int) = main.post {
@@ -104,14 +117,20 @@ class Projection(val context: Context) {
         val now = SystemClock.uptimeMillis()
         if (action == MotionEvent.ACTION_DOWN) touchDownTime = now
 
-        val space = touchSpace?.takeIf { it.first == touchWidth to touchHeight }?.second
-            ?: TouchSpace(touchWidth, touchHeight).also { touchSpace = (touchWidth to touchHeight) to it }
+        // One head unit with one touchscreen and one picture: the same firmware sends its touches the same way
+        val touchKey = "$headUnit|${touchWidth}x$touchHeight|${width}x$height"
+        val space = touchSpace?.takeIf { it.first == touchKey }?.second
+            ?: TouchSpace(touchWidth, touchHeight, touchesInFrame(touchKey)).also {
+                touchSpace = touchKey to it
+                if (it.inFrame) EventLog.log("Input: touches taken in the ${width}x$height frame, as this head unit sent them last time")
+            }
         val xs = IntArray(pointers.size) { pointers[it].x }
         val ys = IntArray(pointers.size) { pointers[it].y }
         val wasInFrame = space.inFrame
         val (spaceWidth, spaceHeight) = space.size(xs, ys, width, height)
         if (space.inFrame && !wasInFrame) {
             EventLog.log("Input: touch at ${xs[0]},${ys[0]} beyond the ${touchWidth}x$touchHeight touchscreen declared, taken in the ${width}x$height frame from now on")
+            rememberTouchesInFrame(touchKey)
         }
 
         val properties = Array(pointers.size) { i ->
@@ -205,6 +224,9 @@ class Projection(val context: Context) {
     companion object {
         /** How many touches of a session the log keeps, raw and mapped. */
         private const val LOGGED_TOUCHES = 5
+
+        /** The head units (see the touch key) whose touches came in the frame's space. */
+        private const val KEY_IN_FRAME = "in_frame"
 
         /** The projection currently on the car screen, if any (used by debug tools). */
         @Volatile

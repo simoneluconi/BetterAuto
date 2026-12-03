@@ -4,11 +4,12 @@ package com.simoneluconi.betterauto.car
  * The space a head unit's touches really come in. Normally the touchscreen it declares; but a Bytelink dongle declared
  * the car's 1024x600 screen and sent touches already in the 1280x720 video, so scaling them again put a tap low on
  * the screen off its bottom. A touch beyond the declared size but inside the frame can only mean that: from then on
- * the touches are taken in the frame's own space, for the rest of the session.
+ * the touches are taken in the frame's own space. The projection remembers it for that head unit, and starts the next
+ * session with [inFrame] already true.
  */
-class TouchSpace(private val declaredWidth: Int, private val declaredHeight: Int) {
+class TouchSpace(private val declaredWidth: Int, private val declaredHeight: Int, inFrame: Boolean = false) {
     /** True once the touches showed they are in the frame's space. */
-    var inFrame = false
+    var inFrame = inFrame
         private set
 
     /**

@@ -187,6 +187,8 @@ class AapSession(
         val services = response.channelsList
         val hu = headUnitInfo(response)
         EventLog.log("Head unit: ${hu.headUnitMake} ${hu.headUnitModel} (sw ${hu.headUnitSoftwareVersion}), car: ${hu.make} ${hu.model}")
+        // How its touches were sent last time is remembered by it (a new firmware starts over)
+        projection.headUnit = "${hu.headUnitMake}|${hu.headUnitModel}|${hu.headUnitSoftwareVersion}"
         // Right-hand drive puts the bar and the big home widget on the right
         CarState.driverOnRight.value = when {
             !response.hasDriverPosition() -> null

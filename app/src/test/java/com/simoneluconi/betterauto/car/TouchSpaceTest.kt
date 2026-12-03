@@ -26,6 +26,13 @@ class TouchSpaceTest {
     }
 
     @Test
+    fun aRememberedHeadUnitStartsInTheFrame() {
+        // Last session showed it: the first touch, in the middle, is not scaled
+        val space = TouchSpace(1024, 600, inFrame = true)
+        assertEquals(1280 to 720, touch(space, 640, 360))
+    }
+
+    @Test
     fun aTouchOutsideTheFrameTooIsNotEvidence() {
         val space = TouchSpace(1024, 600)
         assertEquals(1024 to 600, touch(space, 2000, 900))
