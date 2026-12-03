@@ -428,7 +428,7 @@ private fun <T> ChoiceRow(item: ChoiceSetting<T>, settings: LauncherSettings, fo
             for (option in item.options) {
                 val shape = RoundedCornerShape(50)
                 val isSelected = option.value == selected
-                val label = stringResource(option.label)
+                val label = optionLabel(option)
                 Box(
                     Modifier
                         .then(if (isSelected) focus else Modifier)

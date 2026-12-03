@@ -99,7 +99,8 @@ import kotlin.concurrent.thread
  *   ... --es home "rows:map|clock,music"  the home's widgets: rows or columns, the lines split by '|', their
  *                            places by ',', a place's swipe-away widgets after '+' (music, notifications, favorites,
  *                            clock, calendar, weather, map; "TYPE:param" for a type with a parameter; even sizes);
- *                            "default" resets it. For the last car's kind of screen, or --es homeShape portrait
+ *                            "default" resets it; "saved:<form>" puts back a saved one as it was (sizes too: the
+ *                            form of the "Debug: home" log line). For the last car's kind of screen, or --es homeShape portrait
  *                            (landscape); opens the home screen
  *   ... --ez widgetDemo true pretend calendar events and favorites in the home widgets (false = the phone's own)
  *   ... --ez musicPanel true music section with the library panel (false = full-screen player)
@@ -343,6 +344,9 @@ class DebugInputReceiver : BroadcastReceiver() {
                 ?: settings.homeShape.value
             if (spec == "default") {
                 settings.resetHome(shape)
+            } else if (spec.startsWith("saved:")) {
+                // A home exactly as it was saved (the log's "Debug: home" line, sizes included): to put one back
+                HomeArrangement.decode(spec.removePrefix("saved:"))?.let { settings.setHome(shape, it) }
             } else {
                 // Type names in any case; a parameter, if any, as it is
                 fun choice(text: String) = text.trim().let { WidgetChoice.decode(it.substringBefore(':').uppercase() + it.drop(it.substringBefore(':').length)) }

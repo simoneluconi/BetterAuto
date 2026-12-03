@@ -187,6 +187,9 @@
     <string name="option_auto">Auto</string>
     <string name="option_day">Day</string>
     <string name="option_night">Night</string>
+    <string name="option_schedule">Schedule</string>
+    <string name="settings_night_from">Night from</string>
+    <string name="settings_night_until">Night until</string>
     <string name="option_left">Left</string>
     <string name="option_bottom">Bottom</string>
     <string name="option_on">On</string>
@@ -799,7 +802,9 @@
     <string name="home_stack_more">+%1$d</string>
     <string name="settings_widget_calendars_desc">Which of the phone\'s calendars the calendar widget shows. New calendars show up by themselves.</string>
     <string name="settings_weather_car_desc">Which weather app and which place: chosen in the BetterAuto app on the phone.</string>
-    <string name="settings_theme_desc">Day or night colors. Auto follows the car\'s headlights signal, or the phone when the car doesn\'t send it.</string>
+    <string name="settings_theme_desc">Day or night colors. Auto follows the car\'s signal; where the car doesn\'t give a real one, night from sunset to sunrise where you are. Schedule: night between the hours below.</string>
+    <string name="settings_night_from_desc">When the night colors begin with Schedule, and in Auto when neither the car nor a position tells.</string>
+    <string name="settings_night_until_desc">When the day colors come back with Schedule, and in Auto when neither the car nor a position tells.</string>
     <string name="settings_app_bar_desc">Where the bar with the sections goes. Auto: on the driver\'s side on wide screens, at the bottom on narrow ones.</string>
     <string name="option_bar_side">Driver\'s side</string>
     <string name="option_right">Right</string>

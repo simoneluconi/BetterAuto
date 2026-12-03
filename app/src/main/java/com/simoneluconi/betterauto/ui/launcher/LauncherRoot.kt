@@ -8,7 +8,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -81,7 +80,6 @@ import com.simoneluconi.betterauto.settings.BarPosition
 import com.simoneluconi.betterauto.settings.LauncherSettings
 import com.simoneluconi.betterauto.settings.RailSlot
 import com.simoneluconi.betterauto.settings.Section
-import com.simoneluconi.betterauto.settings.ThemeMode
 import com.simoneluconi.betterauto.settings.WidgetType
 import com.simoneluconi.betterauto.ui.CarBringIntoView
 import com.simoneluconi.betterauto.ui.LocalFormatLocale
@@ -157,12 +155,7 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
     val callMinimized by Calls.minimized.collectAsStateWithLifecycle()
     val shownCall = call?.takeUnless { callMinimized }
 
-    val systemDark = isSystemInDarkTheme()
-    val night = when (themeMode) {
-        ThemeMode.AUTO -> carNight ?: systemDark
-        ThemeMode.DAY -> false
-        ThemeMode.NIGHT -> true
-    }
+    val night = rememberNight(context, settings, themeMode, carNight)
     val railFocus = remember { FocusRequester() }
     val callFocus = remember { FocusRequester() }
     val contentFocus = remember { FocusRequester() }

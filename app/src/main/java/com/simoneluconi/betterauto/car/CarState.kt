@@ -7,6 +7,9 @@ object CarState {
     /** Night mode reported by the car's sensor, null until the car tells us. */
     val nightMode = MutableStateFlow<Boolean?>(null)
 
+    /** Which head unit this is ("make|model|software"), for what is remembered per head unit; null before it says. */
+    val headUnit = MutableStateFlow<String?>(null)
+
     val video = MutableStateFlow(VideoStats())
 
     /** Car audio format and state, e.g. "PCM 48000 Hz 16-bit 2ch · streaming". Null without an audio channel. */
@@ -46,6 +49,7 @@ object CarState {
 
     fun reset() {
         nightMode.value = null
+        headUnit.value = null
         video.value = VideoStats()
         audio.value = null
         link.value = null

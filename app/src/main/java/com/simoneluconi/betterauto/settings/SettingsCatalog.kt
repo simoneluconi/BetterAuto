@@ -11,6 +11,7 @@ import com.simoneluconi.betterauto.projection.PhoneAppChoices
 import com.simoneluconi.betterauto.projection.PhoneAppDisplay
 import android.os.Build
 import kotlinx.coroutines.flow.StateFlow
+import java.time.LocalTime
 
 /** Where a setting is being changed from, for the log, and where it is shown. */
 enum class SettingsSurface { CAR, PHONE }
@@ -55,7 +56,12 @@ sealed class SettingItem(
     val widget: WidgetType?,
 )
 
-data class SettingOption<T>(val value: T, @param:StringRes val label: Int)
+/** [time]: an option that is a time of day, shown as the clocks show it (24 or 12 hours) instead of a [label]. */
+data class SettingOption<T>(val value: T, @param:StringRes val label: Int = 0, val time: LocalTime? = null)
+
+/** The hours "Schedule" offers for the night to begin and to end. */
+private val NightFromHours = 17..23
+private val NightUntilHours = 5..9
 
 /** The labels of a plain on/off: such settings show as a switch. */
 private val SwitchLabels = setOf(R.string.option_off, R.string.option_on, R.string.option_hide, R.string.option_show)
@@ -310,8 +316,20 @@ object SettingsCatalog {
                 SettingOption(ThemeMode.AUTO, R.string.option_auto),
                 SettingOption(ThemeMode.DAY, R.string.option_day),
                 SettingOption(ThemeMode.NIGHT, R.string.option_night),
+                SettingOption(ThemeMode.SCHEDULE, R.string.option_schedule),
             ),
             { it.themeMode }, LauncherSettings::setThemeMode,
+        ),
+        // The hours of "Schedule", which are also Auto's last resort (no word from the car, no position ever known)
+        ChoiceSetting(
+            "night_from", display, R.string.settings_night_from, R.string.settings_night_from_desc,
+            NightFromHours.map { SettingOption(it * 60, time = LocalTime.of(it, 0)) },
+            { it.nightFrom }, LauncherSettings::setNightFrom,
+        ),
+        ChoiceSetting(
+            "night_until", display, R.string.settings_night_until, R.string.settings_night_until_desc,
+            NightUntilHours.map { SettingOption(it * 60, time = LocalTime.of(it, 0)) },
+            { it.nightUntil }, LauncherSettings::setNightUntil,
         ),
         ChoiceSetting(
             "app_bar", display, R.string.settings_app_bar, R.string.settings_app_bar_desc,

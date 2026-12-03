@@ -68,6 +68,7 @@ import com.simoneluconi.betterauto.settings.WidgetSlotsSetting
 import com.simoneluconi.betterauto.ui.launcher.categorySummary
 import com.simoneluconi.betterauto.ui.launcher.icon
 import com.simoneluconi.betterauto.ui.launcher.label
+import com.simoneluconi.betterauto.ui.launcher.optionLabel
 import com.simoneluconi.betterauto.ui.launcher.slotLabel
 import com.simoneluconi.betterauto.ui.launcher.settingNote
 import com.simoneluconi.betterauto.ui.launcher.settingValue
@@ -375,7 +376,7 @@ private fun <T> PhoneChoiceRow(item: ChoiceSetting<T>, settings: LauncherSetting
         PhoneTitleBlock(stringResource(item.title), stringResource(item.description))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (option in item.options) {
-                Chip(stringResource(option.label), selected = option.value == selected) {
+                Chip(optionLabel(option), selected = option.value == selected) {
                     item.select(settings, option.value, SettingsSurface.PHONE)
                 }
             }

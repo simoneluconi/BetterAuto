@@ -184,6 +184,9 @@
     <string name="option_auto">Automatico</string>
     <string name="option_day">Giorno</string>
     <string name="option_night">Notte</string>
+    <string name="option_schedule">Orario</string>
+    <string name="settings_night_from">Notte dalle</string>
+    <string name="settings_night_until">Notte fino alle</string>
     <string name="option_left">Sinistra</string>
     <string name="option_bottom">In basso</string>
     <string name="option_on">Attivo</string>
@@ -797,7 +800,9 @@
     <string name="home_stack_more">+%1$d</string>
     <string name="settings_widget_calendars_desc">Quali calendari del telefono mostra il widget calendario. I calendari nuovi compaiono da soli.</string>
     <string name="settings_weather_car_desc">Quale app meteo e quale località: si scelgono nell\'app BetterAuto sul telefono.</string>
-    <string name="settings_theme_desc">Colori da giorno o da notte. Automatico segue il segnale dei fari dell\'auto, o il telefono se l\'auto non lo invia.</string>
+    <string name="settings_theme_desc">Colori da giorno o da notte. Automatico segue il segnale dell\'auto; se l\'auto non ne dà uno vero, è notte dal tramonto all\'alba dove sei. Orario: notte tra le ore qui sotto.</string>
+    <string name="settings_night_from_desc">Quando iniziano i colori da notte con Orario, e in Automatico se né l\'auto né una posizione lo dicono.</string>
+    <string name="settings_night_until_desc">Quando tornano i colori da giorno con Orario, e in Automatico se né l\'auto né una posizione lo dicono.</string>
     <string name="settings_app_bar_desc">Dove sta la barra con le sezioni. Automatico: dal lato del guidatore sugli schermi larghi, in basso su quelli stretti.</string>
     <string name="option_bar_side">Lato guida</string>
     <string name="option_right">Destra</string>

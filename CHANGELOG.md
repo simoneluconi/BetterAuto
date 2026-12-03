@@ -6,19 +6,29 @@ version and date.
 
 ## Unreleased
 
-## 0.4.4 (2026-12-03)
+## 0.4.5 (2026-12-03)
 
 ### English
 
 - "Call ended" no longer stays in the status bar after a call: a call hung up from the phone could leave it there
   for hours.
 - The battery in the status bar shows a bolt while the phone charges.
+- **Night colors without the car's signal**: adapters that always say "day" (a Bytelink) stayed light at night.
+  Auto now believes a car's "day" only once it has said "night"; otherwise it is night from sunset to sunrise
+  where you are, or between set hours when no position is known. Settings › Display › Theme also has Schedule,
+  with the hours to choose.
+- The home's map shows the next turn, the distance and the arrival during a navigation, as the Map screen does.
 
 ### Italiano
 
 - "Chiamata terminata" non resta più nella barra in alto dopo una chiamata: una chiamata chiusa dal telefono poteva
   lasciarla lì per ore.
 - La batteria nella barra in alto mostra un fulmine mentre il telefono è in carica.
+- **Colori da notte senza il segnale dell'auto**: con gli adattatori che dicono sempre "giorno" (un Bytelink) di
+  notte restava tutto chiaro. Ora Automatico crede al "giorno" di un'auto solo dopo che ha detto "notte" almeno una
+  volta; altrimenti è notte dal tramonto all'alba dove sei, o tra due orari se non si conosce la posizione.
+  Impostazioni › Display › Tema ha anche Orario, con le ore da scegliere.
+- La mappa della home mostra la prossima svolta, la distanza e l'arrivo durante la navigazione, come la schermata Mappa.
 
 ## 0.4.3 (2026-12-03)
 

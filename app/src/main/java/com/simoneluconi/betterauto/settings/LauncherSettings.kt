@@ -14,7 +14,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.math.abs
 
-enum class ThemeMode { AUTO, DAY, NIGHT }
+/**
+ * AUTO: the car's night signal where it can be believed, else the sun at the car's place, else the schedule
+ * ([com.simoneluconi.betterauto.car.DayNight]). SCHEDULE: night between two times of day.
+ */
+enum class ThemeMode { AUTO, DAY, NIGHT, SCHEDULE }
 
 /** LEFT: beside the screen, on the driver's side (the name stays from before right-hand drive was handled). */
 enum class BarPosition { AUTO, LEFT, BOTTOM }
@@ -98,6 +102,14 @@ enum class TouchMapping { AUTO, DECLARED, PICTURE }
 class LauncherSettings private constructor(private val prefs: SharedPreferences) {
     private val _themeMode = MutableStateFlow(enumOf(KEY_THEME, ThemeMode.AUTO))
     val themeMode: StateFlow<ThemeMode> = _themeMode
+
+    private val _nightFrom = MutableStateFlow(prefs.getInt(KEY_NIGHT_FROM, 20 * 60))
+    /** When the night begins for [ThemeMode.SCHEDULE] (and Auto's last resort), in minutes after midnight. */
+    val nightFrom: StateFlow<Int> = _nightFrom
+
+    private val _nightUntil = MutableStateFlow(prefs.getInt(KEY_NIGHT_UNTIL, 7 * 60))
+    /** When it ends, in minutes after midnight. */
+    val nightUntil: StateFlow<Int> = _nightUntil
 
     private val _barPosition = MutableStateFlow(enumOf(KEY_BAR, BarPosition.AUTO))
     val barPosition: StateFlow<BarPosition> = _barPosition
@@ -413,6 +425,16 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
 
     fun setThemeMode(value: ThemeMode) = saveEnum(KEY_THEME, value, _themeMode)
 
+    fun setNightFrom(minutes: Int) {
+        _nightFrom.value = minutes
+        prefs.edit { putInt(KEY_NIGHT_FROM, minutes) }
+    }
+
+    fun setNightUntil(minutes: Int) {
+        _nightUntil.value = minutes
+        prefs.edit { putInt(KEY_NIGHT_UNTIL, minutes) }
+    }
+
     fun setBarPosition(value: BarPosition) = saveEnum(KEY_BAR, value, _barPosition)
 
     fun setDriverSide(value: DriverSide) = saveEnum(KEY_DRIVER_SIDE, value, _driverSide)
@@ -644,6 +666,8 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
 
     companion object {
         private const val KEY_THEME = "theme_mode"
+        private const val KEY_NIGHT_FROM = "night_from"
+        private const val KEY_NIGHT_UNTIL = "night_until"
         private const val KEY_BAR = "bar_position"
         private const val KEY_DRIVER_SIDE = "driver_side"
         private const val KEY_UI_SIZE = "ui_size"

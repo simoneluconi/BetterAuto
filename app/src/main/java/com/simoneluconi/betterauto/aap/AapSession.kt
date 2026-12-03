@@ -189,6 +189,8 @@ class AapSession(
         EventLog.log("Head unit: ${hu.headUnitMake} ${hu.headUnitModel} (sw ${hu.headUnitSoftwareVersion}), car: ${hu.make} ${hu.model}")
         // How its touches were sent last time is remembered by it (a new firmware starts over)
         projection.headUnit = "${hu.headUnitMake}|${hu.headUnitModel}|${hu.headUnitSoftwareVersion}"
+        // So is whether its day/night signal can be believed
+        CarState.headUnit.value = projection.headUnit
         // Right-hand drive puts the bar and the big home widget on the right
         CarState.driverOnRight.value = when {
             !response.hasDriverPosition() -> null

@@ -62,16 +62,18 @@ import kotlin.math.roundToInt
 /**
  * The next maneuver, as a factory navigation shows it: its arrow, how far it is, the street it leads onto, the lanes
  * to take as it comes near, and under it the arrival time with what is left, and the way to end the navigation ([onEnd]).
+ * [compact]: smaller, for the home's map widget.
  */
 @Composable
-fun ManeuverCard(nav: NavState, modifier: Modifier = Modifier, onEnd: (() -> Unit)? = null) {
+fun ManeuverCard(nav: NavState, modifier: Modifier = Modifier, onEnd: (() -> Unit)? = null, compact: Boolean = false) {
     val colors = LocalCarColors.current
     val units = rememberUnits()
     val locale = LocalFormatLocale.current
     val next = nav.next
+    val pad = if (compact) 12.dp else 16.dp
     Column(
         modifier
-            .widthIn(max = 460.dp)
+            .widthIn(max = if (compact) 360.dp else 460.dp)
             // As wide as its widest line, so the hairline spans the card
             .width(IntrinsicSize.Max)
             .shadow(8.dp, RoundedCornerShape(24.dp))
@@ -79,12 +81,12 @@ fun ManeuverCard(nav: NavState, modifier: Modifier = Modifier, onEnd: (() -> Uni
             .background(colors.surface),
     ) {
         Row(
-            Modifier.padding(16.dp),
+            Modifier.padding(pad),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(pad),
         ) {
             Box(
-                Modifier.size(76.dp).clip(RoundedCornerShape(18.dp)).background(colors.focus),
+                Modifier.size(if (compact) 60.dp else 76.dp).clip(RoundedCornerShape(if (compact) 16.dp else 18.dp)).background(colors.focus),
                 contentAlignment = Alignment.Center,
             ) {
                 val kind = next?.kind ?: ManeuverKind.ARRIVE
@@ -92,32 +94,32 @@ fun ManeuverCard(nav: NavState, modifier: Modifier = Modifier, onEnd: (() -> Uni
                 // turning right (as where traffic keeps left): mirrored where it keeps right
                 val keepLeft = roundaboutsClockwise()
                 val mirrored = (kind == ManeuverKind.ROUNDABOUT && keepLeft) || (kind == ManeuverKind.U_TURN && !keepLeft)
-                CarIcon(iconOf(kind), SignWhite, Modifier.size(52.dp).graphicsLayer { scaleX = if (mirrored) -1f else 1f })
+                CarIcon(iconOf(kind), SignWhite, Modifier.size(if (compact) 40.dp else 52.dp).graphicsLayer { scaleX = if (mirrored) -1f else 1f })
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 val distance = if (nav.rerouting) null else distanceText(nav.toNextM, units)
-                CarLabel(distance ?: "…", 34.sp, colors.text, weight = FontWeight.ExtraBold, tabularNumbers = true)
-                if (next != null) CarLabel(maneuverLabel(next), 20.sp, colors.text2, weight = FontWeight.Bold, maxLines = 1, shrinkToFit = true)
+                CarLabel(distance ?: "…", if (compact) 28.sp else 34.sp, colors.text, weight = FontWeight.ExtraBold, tabularNumbers = true)
+                if (next != null) CarLabel(maneuverLabel(next), if (compact) 18.sp else 20.sp, colors.text2, weight = FontWeight.Bold, maxLines = 1, shrinkToFit = true)
             }
         }
         // The lanes to take, as the maneuver comes near (where the map data says which)
         if (next != null && next.lanes.isNotEmpty() && !nav.rerouting && nav.toNextM < LANES_SHOWN_M) {
-            LaneStrip(next.lanes, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp))
+            LaneStrip(next.lanes, Modifier.padding(start = pad, end = pad, bottom = if (compact) 10.dp else 14.dp))
         }
-        Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(colors.line))
+        Box(Modifier.padding(horizontal = pad).fillMaxWidth().height(1.dp).background(colors.line))
         Row(
-            Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+            Modifier.padding(horizontal = if (compact) 14.dp else 18.dp, vertical = if (compact) 10.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 14.dp),
         ) {
             val arrival = LocalTime.now().plusSeconds(nav.remainingS.toLong())
             // The arrival time as the clocks of the launcher show time: 24 h or 12 h by the formats setting
             val clock = if (AppLocales.is24Hours(LocalContext.current, locale)) Clock24 else Clock12
-            CarLabel(arrival.format(clock), 20.sp, colors.text, weight = FontWeight.Bold, tabularNumbers = true)
+            CarLabel(arrival.format(clock), if (compact) 18.sp else 20.sp, colors.text, weight = FontWeight.Bold, tabularNumbers = true)
             Box(Modifier.width(1.dp).height(18.dp).background(colors.line))
-            CarLabel(distanceText(nav.remainingM, units), 18.sp, colors.text2, weight = FontWeight.Bold, tabularNumbers = true)
+            CarLabel(distanceText(nav.remainingM, units), if (compact) 17.sp else 18.sp, colors.text2, weight = FontWeight.Bold, tabularNumbers = true)
             Box(Modifier.width(1.dp).height(18.dp).background(colors.line))
-            CarLabel(durationText(nav.remainingS), 18.sp, colors.text2, weight = FontWeight.Bold, tabularNumbers = true)
+            CarLabel(durationText(nav.remainingS), if (compact) 17.sp else 18.sp, colors.text2, weight = FontWeight.Bold, tabularNumbers = true)
             onEnd?.let {
                 Box(Modifier.weight(1f))
                 EndButton(it)
