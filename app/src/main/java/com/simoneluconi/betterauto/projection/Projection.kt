@@ -16,6 +16,7 @@ import android.view.Surface
 import com.simoneluconi.betterauto.EventLog
 import com.simoneluconi.betterauto.audio.CarAudio
 import com.simoneluconi.betterauto.car.CarState
+import com.simoneluconi.betterauto.car.TouchSpace
 import com.simoneluconi.betterauto.media.KeyScrub
 import com.simoneluconi.betterauto.media.NowPlaying
 import com.simoneluconi.betterauto.notifications.CarNotifications
@@ -35,6 +36,10 @@ class Projection(val context: Context) {
     private var width = 0
     private var height = 0
     private var touchDownTime = 0L
+
+    /** The space the car's touches are really in, for the touchscreen size it declared. */
+    private var touchSpace: Pair<Pair<Int, Int>, TouchSpace>? = null
+    private var loggedTouches = 0
     private val keyDownTimes = HashMap<Int, Long>()
 
     fun start(surface: Surface, width: Int, height: Int, densityDpi: Int) = main.post {
@@ -99,6 +104,16 @@ class Projection(val context: Context) {
         val now = SystemClock.uptimeMillis()
         if (action == MotionEvent.ACTION_DOWN) touchDownTime = now
 
+        val space = touchSpace?.takeIf { it.first == touchWidth to touchHeight }?.second
+            ?: TouchSpace(touchWidth, touchHeight).also { touchSpace = (touchWidth to touchHeight) to it }
+        val xs = IntArray(pointers.size) { pointers[it].x }
+        val ys = IntArray(pointers.size) { pointers[it].y }
+        val wasInFrame = space.inFrame
+        val (spaceWidth, spaceHeight) = space.size(xs, ys, width, height)
+        if (space.inFrame && !wasInFrame) {
+            EventLog.log("Input: touch at ${xs[0]},${ys[0]} beyond the ${touchWidth}x$touchHeight touchscreen declared, taken in the ${width}x$height frame from now on")
+        }
+
         val properties = Array(pointers.size) { i ->
             MotionEvent.PointerProperties().apply {
                 id = pointers[i].pointerId
@@ -106,7 +121,7 @@ class Projection(val context: Context) {
             }
         }
         val coords = Array(pointers.size) { i ->
-            val (frameX, frameY) = viewport.touchToFrame(pointers[i].x.toFloat(), pointers[i].y.toFloat(), touchWidth, touchHeight)
+            val (frameX, frameY) = viewport.touchToFrame(pointers[i].x.toFloat(), pointers[i].y.toFloat(), spaceWidth, spaceHeight)
             MotionEvent.PointerCoords().apply {
                 x = frameX
                 y = frameY
@@ -118,6 +133,11 @@ class Projection(val context: Context) {
             touchDownTime, now, action, pointers.size, properties, coords,
             0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0,
         )
+        // The first touches of a session as they came and where they went: a car whose taps land wrong shows why
+        if (action == MotionEvent.ACTION_DOWN && loggedTouches < LOGGED_TOUCHES) {
+            loggedTouches++
+            EventLog.log("Input: touch ${xs[0]},${ys[0]} (touchscreen ${touchWidth}x$touchHeight) -> ${coords[0].x.toInt()},${coords[0].y.toInt()} in ${width}x$height")
+        }
         target.dispatchTouch(event)
         event.recycle()
     }
@@ -183,6 +203,9 @@ class Projection(val context: Context) {
     }
 
     companion object {
+        /** How many touches of a session the log keeps, raw and mapped. */
+        private const val LOGGED_TOUCHES = 5
+
         /** The projection currently on the car screen, if any (used by debug tools). */
         @Volatile
         var active: Projection? = null

@@ -6,6 +6,22 @@ version and date.
 
 ## Unreleased
 
+## 0.4.2 (2026-12-03)
+
+### English
+
+- Touches landing in the wrong place on adapters that report the car's screen size but send touches in the
+  picture's (a Bytelink): taps low or right on the screen did nothing. BetterAuto notices and maps them right.
+- Phone apps open the first time on Android 17 too (the first try said "no association made").
+
+### Italiano
+
+- Tocchi nel punto sbagliato con gli adattatori che dichiarano lo schermo dell'auto ma mandano i tocchi in quello
+  dell'immagine (un Bytelink): i tocchi in basso o a destra non facevano niente. BetterAuto se ne accorge e li mette
+  al posto giusto.
+- Le app del telefono si aprono già la prima volta anche su Android 17 (al primo tentativo diceva "no association
+  made").
+
 ## 0.4.1 (2026-12-03)
 
 ### English

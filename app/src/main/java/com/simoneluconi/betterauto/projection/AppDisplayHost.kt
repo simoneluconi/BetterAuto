@@ -301,6 +301,11 @@ class AppDisplayHost(context: Context) {
             "cmd", "companiondevice", "associate", (Process.myUid() / PER_USER_RANGE).toString(),
             SHELL_PACKAGE, ASSOCIATION_ADDRESS, APP_STREAMING,
         )
+        // On Android 17 the new association showed in the list only a moment after the command returned
+        repeat(ASSOCIATION_CHECKS) {
+            appStreaming()?.let { return it }
+            Thread.sleep(ASSOCIATION_CHECK_MS)
+        }
         return appStreaming() ?: error("no association made (exit $exit${if (output.isNotEmpty()) ", $output" else ""})")
     }
 
@@ -364,6 +369,10 @@ class AppDisplayHost(context: Context) {
         /** Locally administered and made up: the association needs an address, no device has this one. */
         const val ASSOCIATION_ADDRESS = "02:42:41:55:54:4f"
         const val PER_USER_RANGE = 100000
+
+        /** Looks for a new association: up to 2 s, every 200 ms. */
+        const val ASSOCIATION_CHECKS = 10
+        const val ASSOCIATION_CHECK_MS = 200L
         const val DEVICE_NAME = "BetterAuto"
         const val DISPLAY_NAME = "BetterAuto apps"
 
