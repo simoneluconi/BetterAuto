@@ -6,6 +6,8 @@ version and date.
 
 ## Unreleased
 
+## 0.4.3 (2026-12-03)
+
 ### English
 
 - Wireless adapters that never got past the first Bluetooth step (a Bytelink, and likely others) now connect:
