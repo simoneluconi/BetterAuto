@@ -42,6 +42,7 @@ import com.simoneluconi.betterauto.voice.VoiceState
 import com.simoneluconi.betterauto.settings.RailLayout
 import com.simoneluconi.betterauto.settings.Section
 import com.simoneluconi.betterauto.settings.ThemeMode
+import com.simoneluconi.betterauto.settings.UiSize
 import com.simoneluconi.betterauto.smarthome.SmartHome
 import com.simoneluconi.betterauto.settings.SettingsCategory
 import com.simoneluconi.betterauto.ui.launcher.BarEditor
@@ -87,6 +88,7 @@ import kotlin.concurrent.thread
  *   ... --ez restartVideo true  rebuild the car screen pipeline, as the stall watchdog does
  *   ... --es redraw decor    draw the car screen again at one level: decor, views (every view), texture (the
  *                            phone app's picture), layout: to find where a stale picture lives
+ *   ... --es uiSize larger   "Size on the car screen": smaller, auto, larger or largest;
  *   ... --es units imperial  distances and pressures: metric, imperial or auto;
  *                            --es temperature fahrenheit: celsius, fahrenheit or auto;
  *                            --es formats uk: dates and numbers as in italy, us, uk or auto
@@ -243,6 +245,10 @@ class DebugInputReceiver : BroadcastReceiver() {
         intent.getStringExtra("units")?.let { name ->
             UnitSystem.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
                 ?.let { LauncherSettings.get(context).setUnitSystem(it) }
+        }
+        intent.getStringExtra("uiSize")?.let { name ->
+            UiSize.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+                ?.let { LauncherSettings.get(context).setUiSize(it) }
         }
         intent.getStringExtra("formats")?.let { name ->
             FormatRegion.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }

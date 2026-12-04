@@ -114,10 +114,14 @@ private const val DESIGN_SHORT = 720f
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LauncherRoot(modifier: Modifier = Modifier, focus: LauncherFocus? = null, insets: Edges = Edges.None) {
+    val context = LocalContext.current
+    // "Size on the car screen": the display's density follows it too (the map), the launcher's scale here
+    val uiSize by remember { LauncherSettings.get(context).uiSize }.collectAsStateWithLifecycle()
     BoxWithConstraints(modifier.fillMaxSize()) {
         val w = (constraints.maxWidth - insets.left - insets.right).coerceAtLeast(1)
         val h = (constraints.maxHeight - insets.top - insets.bottom).coerceAtLeast(1)
-        val scale = if (w >= h) min(w / DESIGN_LONG, h / DESIGN_SHORT) else min(w / DESIGN_SHORT, h / DESIGN_LONG)
+        val fit = if (w >= h) min(w / DESIGN_LONG, h / DESIGN_SHORT) else min(w / DESIGN_SHORT, h / DESIGN_LONG)
+        val scale = fit * uiSize.scale.toFloat()
         val padding = PaddingValues(
             start = (insets.left / scale).dp,
             top = (insets.top / scale).dp,
@@ -125,7 +129,6 @@ fun LauncherRoot(modifier: Modifier = Modifier, focus: LauncherFocus? = null, in
             bottom = (insets.bottom / scale).dp,
         )
         // Dates and numbers as the driver chose (Auto: the phone's language of the SIM's country)
-        val context = LocalContext.current
         val formatChoice by remember { LauncherSettings.get(context).formatRegion }.collectAsStateWithLifecycle()
         val configuration = LocalConfiguration.current
         val formatLocale = remember(formatChoice, configuration) { AppLocales.formats(context) }

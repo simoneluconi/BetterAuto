@@ -6,17 +6,23 @@ version and date.
 
 ## Unreleased
 
-## 0.4.7 (2026-12-04)
+## 0.4.8 (2026-12-04)
 
 ### English
 
 - Wireless with cars whose WiFi uses WPA3 or WPA2/WPA3 (the 2025 Dacia again): the phone dropped the car's WiFi
-  details as unreadable and never joined.
+  details as unreadable and never joined. A WPA2/WPA3 network is joined as WPA2, then as WPA3 if that fails and
+  the phone has it; a WPA3-only one as WPA3.
+- Settings › Display › Size on the car screen now makes text and buttons bigger too, the navigation's
+  directions included: only the map grew.
 
 ### Italiano
 
 - Wireless con le auto il cui WiFi usa WPA3 o WPA2/WPA3 (di nuovo la Dacia del 2025): il telefono scartava i dati
-  del WiFi dell'auto come illeggibili e non si collegava mai.
+  del WiFi dell'auto come illeggibili e non si collegava mai. A un WiFi WPA2/WPA3 il telefono si collega in WPA2,
+  poi in WPA3 se non riesce e il telefono lo supporta; a uno solo WPA3 in WPA3.
+- Impostazioni › Display › Dimensione sullo schermo dell'auto ora ingrandisce anche testi e pulsanti, comprese le
+  indicazioni del navigatore: prima cresceva solo la mappa.
 
 ## 0.4.6 (2026-12-04)
 
