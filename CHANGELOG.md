@@ -6,6 +6,18 @@ version and date.
 
 ## Unreleased
 
+## 0.4.7 (2026-12-04)
+
+### English
+
+- Wireless with cars whose WiFi uses WPA3 or WPA2/WPA3 (the 2025 Dacia again): the phone dropped the car's WiFi
+  details as unreadable and never joined.
+
+### Italiano
+
+- Wireless con le auto il cui WiFi usa WPA3 o WPA2/WPA3 (di nuovo la Dacia del 2025): il telefono scartava i dati
+  del WiFi dell'auto come illeggibili e non si collegava mai.
+
 ## 0.4.6 (2026-12-04)
 
 ### English

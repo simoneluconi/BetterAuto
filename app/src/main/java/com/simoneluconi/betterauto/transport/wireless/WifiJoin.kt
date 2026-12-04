@@ -37,8 +37,10 @@ class WifiJoin(context: Context) {
             runCatching { MacAddress.fromString(endpoint.bssid) }.getOrNull()?.let(::setBssid)
             when (endpoint.security) {
                 WifiSecurityMode.OPEN -> Unit
+                // A WPA2/WPA3 network takes WPA2 clients too, and every phone has WPA2
                 WifiSecurityMode.WPA_PERSONAL, WifiSecurityMode.WPA2_PERSONAL, WifiSecurityMode.WPA_WPA2_PERSONAL,
-                WifiSecurityMode.UNKNOWN_SECURITY_MODE -> setWpa2Passphrase(endpoint.password)
+                WifiSecurityMode.WPA2_WPA3_PERSONAL, WifiSecurityMode.UNKNOWN_SECURITY_MODE -> setWpa2Passphrase(endpoint.password)
+                WifiSecurityMode.WPA3_PERSONAL -> setWpa3Passphrase(endpoint.password)
                 else -> throw IOException("WiFi security ${endpoint.security} is not supported")
             }
         }.build()

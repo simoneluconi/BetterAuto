@@ -187,6 +187,38 @@ class WirelessBootstrapTest {
     /** While the phone may be halfway through a frame. */
     private fun sentSafely(phone: ByteArrayOutputStream) = runCatching { sent(phone.toByteArray()) }.getOrDefault(emptyList())
 
+    /** WiFi details as raw fields: ssid, password, then the security mode as a bare number. */
+    private fun rawInfo(security: Int): Pair<Int, MessageLite> {
+        val raw = WifiInfoResponse.newBuilder().setSsid("CarWiFi").setPassword("secret-pass").build().toByteArray() +
+            byteArrayOf(0x20, security.toByte())
+        return MessageId.WIFI_INFO_RESPONSE_VALUE to WifiInfoResponse.parseFrom(raw)
+    }
+
+    @Test
+    fun wpa2Wpa3IsUnderstood() {
+        // A 2025 Dacia's details were dropped whole while the enum lacked it
+        val endpoint = WirelessBootstrap(dongle(start, rawInfo(40)), ByteArrayOutputStream(), serial).negotiate()
+        assertEquals(WifiSecurityMode.WPA2_WPA3_PERSONAL, endpoint.security)
+        assertEquals("CarWiFi", endpoint.ssid)
+        assertEquals("", endpoint.bssid)
+    }
+
+    @Test
+    fun anUnknownSecurityModeStillGivesTheWifi() {
+        val endpoint = WirelessBootstrap(dongle(start, rawInfo(64)), ByteArrayOutputStream(), serial).negotiate()
+        assertEquals(WifiSecurityMode.UNKNOWN_SECURITY_MODE, endpoint.security)
+        assertEquals("secret-pass", endpoint.password)
+    }
+
+    @Test
+    fun theShapeOfAMessageHidesWhatItHolds() {
+        val raw = WifiInfoResponse.newBuilder().setSsid("CarWiFi").setPassword("secret-pass").build().toByteArray() +
+            byteArrayOf(0x20, 40)
+        assertEquals("1:str(7) 2:str(11) 4=40", WirelessBootstrap.shape(raw))
+        // A number that never ends
+        assertEquals("1:str(7) cut short", WirelessBootstrap.shape(raw.copyOf(9) + byteArrayOf(0x20, 0x80.toByte())))
+    }
+
     @Test
     fun theLogLineSaysTheCarButNotItsId() {
         val line = WirelessBootstrap.describe(daciaRequest)

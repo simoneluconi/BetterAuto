@@ -124,9 +124,15 @@ class WirelessBootstrap(
                         }
                     }
                     MessageId.WIFI_INFO_RESPONSE_VALUE -> {
-                        val info = WifiInfoResponse.parseFrom(payload)
+                        val info = try {
+                            WifiInfoResponse.parseFrom(payload)
+                        } catch (e: IOException) {
+                            throw IOException("WiFi details unreadable (${shape(payload)}): ${e.message}", e)
+                        }
                         val address = host ?: throw IOException("WiFi credentials arrived before the head unit's address")
-                        EventLog.log("Wireless: WiFi \"${info.ssid}\" (${info.bssid}), ${info.securityMode}")
+                        if (info.ssid.isEmpty()) throw IOException("WiFi details without a network name (${shape(payload)})")
+                        val security = if (info.hasSecurityMode()) "${info.securityMode}" else "security not stated or unknown (${shape(payload)})"
+                        EventLog.log("Wireless: WiFi \"${info.ssid}\" (${info.bssid}), $security")
                         // Its pings keep coming while the link is up: answered for the whole session
                         if (modern) helper(::listen)
                         return WifiEndpoint(info.ssid, info.password, info.bssid, info.securityMode, address, port)
@@ -226,6 +232,41 @@ class WirelessBootstrap(
         fun newDeviceSerial(random: java.util.Random = java.security.SecureRandom()): String {
             val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789"
             return String(CharArray(14) { chars[random.nextInt(chars.length)] })
+        }
+
+        /**
+         * A message's fields for the log without what they hold: numbers as they are, text and bytes as their
+         * length only (they may be a password). "1:str(12) 4=40" = field 1, 12 bytes; field 4, the number 40.
+         */
+        internal fun shape(payload: ByteArray): String {
+            val parts = ArrayList<String>()
+            var i = 0
+            fun varint(): Long {
+                var result = 0L
+                var shift = 0
+                while (true) {
+                    val b = payload[i++].toInt() and 0xff
+                    result = result or ((b and 0x7f).toLong() shl shift)
+                    if (b < 0x80) return result
+                    shift += 7
+                }
+            }
+            try {
+                while (i < payload.size) {
+                    val key = varint()
+                    val field = key ushr 3
+                    when ((key and 7).toInt()) {
+                        0 -> parts += "$field=${varint()}"
+                        2 -> varint().toInt().let { parts += "$field:str($it)"; i += it }
+                        5 -> { parts += "$field:fixed32"; i += 4 }
+                        1 -> { parts += "$field:fixed64"; i += 8 }
+                        else -> { parts += "?"; break }
+                    }
+                }
+            } catch (_: IndexOutOfBoundsException) {
+                parts += "cut short"
+            }
+            return parts.joinToString(" ").ifEmpty { "empty" }
         }
 
         /** What a version request says about the car, for the log (never the vehicle's id). */

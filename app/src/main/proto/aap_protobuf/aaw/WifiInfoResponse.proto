@@ -5,10 +5,12 @@ import "aap_protobuf/aaw/WifiSecurityMode.proto";
 
 package aap_protobuf.aaw;
 
+// All optional: with required fields a value the enum doesn't know (a 2025 Dacia's WPA2/WPA3, before it was
+// added) made the whole message unreadable. A missing or unknown security mode reads as UNKNOWN_SECURITY_MODE.
 message WifiInfoResponse {
-  required string ssid = 1;
-  required string password = 2;
-  required string bssid = 3;
-  required WifiSecurityMode security_mode = 4;
+  optional string ssid = 1;
+  optional string password = 2;
+  optional string bssid = 3;
+  optional WifiSecurityMode security_mode = 4;
   optional service.wifiprojection.message.AccessPointType access_point_type = 5;
 }
