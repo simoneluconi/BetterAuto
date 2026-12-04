@@ -368,6 +368,7 @@ class AapService : Service() {
                 val carMaker = tls.peerOrganization
                 main.post { showProblem(this, problem, code, carMaker) }
             },
+            phoneId = if (newLink == Link.NETWORK) WirelessConnector.deviceId(this) else null,
         ) {
             AppIcon.Sizes.mapNotNull { AppIcon.png(this, it) }.takeIf { it.size == AppIcon.Sizes.size }.orEmpty()
         }

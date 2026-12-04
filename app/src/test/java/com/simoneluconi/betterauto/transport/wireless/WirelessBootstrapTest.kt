@@ -4,6 +4,9 @@ import aap_protobuf.aaw.MessageIdOuterClass.MessageId
 import aap_protobuf.aaw.StatusOuterClass.Status
 import aap_protobuf.aaw.WifiConnectionStatusOuterClass.WifiConnectionStatus
 import aap_protobuf.aaw.WifiInfoResponseOuterClass.WifiInfoResponse
+import aap_protobuf.aaw.WifiPingOuterClass.WifiPing
+import aap_protobuf.aaw.WifiVersionRequestOuterClass.WppCarInfo
+import aap_protobuf.aaw.WifiVersionRequestOuterClass.WppEndpoint
 import aap_protobuf.aaw.WifiStartRequestOuterClass.WifiStartRequest
 import aap_protobuf.aaw.WifiStartResponseOuterClass.WifiStartResponse
 import aap_protobuf.aaw.WifiVersionRequestOuterClass.WifiVersionRequest
@@ -18,6 +21,8 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.EOFException
 import java.io.IOException
+import java.io.PipedInputStream
+import java.io.PipedOutputStream
 
 /** The bootstrap against a scripted dongle: what the phone answers, and what it learns. */
 class WirelessBootstrapTest {
@@ -100,6 +105,94 @@ class WirelessBootstrapTest {
         assertEquals(3, response.minorVersion)
         assertEquals(serial, response.deviceSerial)
         assertEquals(Status.STATUS_SUCCESS, response.status)
+        // Version 1 units keep the exchange they were seen to work with
+        assertEquals(false, response.hasDeviceInfo())
+    }
+
+    /** A Dacia's real request (2025, head unit on Google's receiver library), its vehicle id replaced. */
+    private val daciaRequest = WifiVersionRequest.newBuilder().setMajorVersion(4).setMinorVersion(2)
+        .setSupportedWifiChannelType(0).addAllSupportedWifiChannels(listOf(5180, 5200, 5220, 5240, 5745, 5765, 5785, 5805))
+        .setCarInfo(
+            WppCarInfo.newBuilder().setMake("Dacia").setModel("XJI").setYear("2025").setVehicleId("VEHICLE-ID")
+                .setHeadUnitMake("LG Electronics").setHeadUnitModel("AIVI2 ACCESS DA [AAR]")
+                .setHeadUnitSoftwareVersion("AAR.300727955 (1.5.651711302-release) 0"),
+        )
+        .setWppInfo(WppEndpoint.newBuilder().setIpAddress("0.0.0.0").setPort(22977))
+        .build()
+
+    private val deviceId = "3f2c6a8e-0000-4000-8000-000000000001"
+
+    @Test
+    fun aReceiverLibraryHeadUnitGetsThePhonesIdAndItsPingsAnswered() {
+        val version = MessageId.WIFI_VERSION_REQUEST_VALUE to daciaRequest
+        val ping = MessageId.WIFI_PING_REQUEST_VALUE to WifiPing.newBuilder().setTimestampMs(123).build()
+        val phone = ByteArrayOutputStream()
+        val bootstrap = WirelessBootstrap(dongle(version, ping, start, info), phone, serial, deviceId, pingEveryMs = 60_000, startAfterMs = 60_000)
+        val endpoint = bootstrap.negotiate()
+        bootstrap.stop()
+
+        assertEquals("192.168.4.1", endpoint.host)
+        val frames = sent(phone.toByteArray())
+        assertEquals(
+            listOf(
+                MessageId.WIFI_VERSION_RESPONSE_VALUE, MessageId.WIFI_PING_RESPONSE_VALUE,
+                MessageId.WIFI_INFO_REQUEST_VALUE, MessageId.WIFI_START_RESPONSE_VALUE,
+            ),
+            frames.map { it.first },
+        )
+        val response = WifiVersionResponse.parseFrom(frames[0].second)
+        assertEquals(4, response.majorVersion)
+        assertEquals(2, response.minorVersion)
+        assertEquals(deviceId, response.deviceInfo.deviceId)
+        assertEquals(123L, WifiPing.parseFrom(frames[1].second).timestampMs)
+    }
+
+    @Test
+    fun thePhoneAsksToStartWhenTheHeadUnitDoesNot() {
+        val toPhone = PipedOutputStream()
+        val phoneIn = PipedInputStream(toPhone, 4096)
+        val phone = ByteArrayOutputStream()
+        val bootstrap = WirelessBootstrap(phoneIn, phone, serial, deviceId, pingEveryMs = 60_000, startAfterMs = 50)
+        var endpoint: WifiEndpoint? = null
+        val worker = Thread { endpoint = bootstrap.negotiate() }.apply { start() }
+
+        DataOutputStream(toPhone).let { out ->
+            frame(out, MessageId.WIFI_VERSION_REQUEST_VALUE, daciaRequest)
+            out.flush()
+            val deadline = System.currentTimeMillis() + 5_000
+            while (sentSafely(phone).none { it.first == MessageId.WIFI_START_REQUEST_VALUE } && System.currentTimeMillis() < deadline) {
+                Thread.sleep(10)
+            }
+            frame(
+                out, MessageId.WIFI_START_RESPONSE_VALUE,
+                WifiStartResponse.newBuilder().setIpAddress("192.168.4.1").setPort(5288).setStatus(Status.STATUS_SUCCESS).build(),
+            )
+            frame(out, info.first, info.second)
+            out.flush()
+        }
+        worker.join(5_000)
+        bootstrap.stop()
+        toPhone.close()
+
+        assertEquals("192.168.4.1", endpoint?.host)
+        assertEquals(5288, endpoint?.port)
+        val frames = sent(phone.toByteArray())
+        assertEquals(
+            listOf(MessageId.WIFI_VERSION_RESPONSE_VALUE, MessageId.WIFI_START_REQUEST_VALUE, MessageId.WIFI_INFO_REQUEST_VALUE),
+            frames.map { it.first },
+        )
+        assertEquals(0, frames[1].second.size)
+    }
+
+    /** While the phone may be halfway through a frame. */
+    private fun sentSafely(phone: ByteArrayOutputStream) = runCatching { sent(phone.toByteArray()) }.getOrDefault(emptyList())
+
+    @Test
+    fun theLogLineSaysTheCarButNotItsId() {
+        val line = WirelessBootstrap.describe(daciaRequest)
+        assertEquals(true, line.contains("Dacia XJI 2025"))
+        assertEquals(true, line.contains("AIVI2 ACCESS DA [AAR]"))
+        assertEquals(false, line.contains("VEHICLE-ID"))
     }
 
     @Test

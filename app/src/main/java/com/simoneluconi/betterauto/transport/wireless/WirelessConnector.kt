@@ -46,6 +46,7 @@ class WirelessConnector(private val context: Context) : Closeable {
     @Volatile
     private var cancelled = false
     private var bluetooth: BluetoothSocket? = null
+    private var bootstrap: WirelessBootstrap? = null
     private var wifi: WifiJoin? = null
     private var wifiLock: WifiManager.WifiLock? = null
 
@@ -82,7 +83,8 @@ class WirelessConnector(private val context: Context) : Closeable {
         check()
 
         enter(WirelessStep.WIFI_DETAILS)
-        val bootstrap = WirelessBootstrap(socket.inputStream, socket.outputStream, deviceSerial(context))
+        val bootstrap = WirelessBootstrap(socket.inputStream, socket.outputStream, deviceSerial(context), deviceId(context))
+        this.bootstrap = bootstrap
         val endpoint = withTimeout(BOOTSTRAP_TIMEOUT_MS, "WiFi details from $name") { bootstrap.negotiate() }
         check()
 
@@ -174,6 +176,8 @@ class WirelessConnector(private val context: Context) : Closeable {
         wifiLock = null
         wifi?.release()
         wifi = null
+        bootstrap?.stop()
+        bootstrap = null
         runCatching { bluetooth?.close() }
         bluetooth = null
     }
@@ -214,7 +218,8 @@ class WirelessConnector(private val context: Context) : Closeable {
         private const val BLUETOOTH_TIMEOUT_MS = 6_000L
         private const val BLUETOOTH_ATTEMPTS = 3
         private const val BLUETOOTH_RETRY_PAUSE_MS = 1_000L
-        private const val BOOTSTRAP_TIMEOUT_MS = 15_000L
+        // Room for a head unit that waits to be asked to start (5 s) and can't at the first ask
+        private const val BOOTSTRAP_TIMEOUT_MS = 20_000L
         private const val WIFI_TIMEOUT_MS = 30_000L
         private const val TCP_TIMEOUT_MS = 10_000
 
@@ -229,6 +234,18 @@ class WirelessConnector(private val context: Context) : Closeable {
         private const val KEY_DEVICE = "device"
         private const val KEY_DUAL_WIFI = "dual_wifi"
         private const val KEY_DEVICE_SERIAL = "device_serial"
+        private const val KEY_DEVICE_ID = "device_id"
+
+        /**
+         * The phone's id for head units on Google's receiver library ([WirelessBootstrap]) and in the session's
+         * service discovery: a UUID made once, then always the same.
+         */
+        @Synchronized
+        fun deviceId(context: Context): String {
+            val prefs = context.wirelessPrefs()
+            prefs.getString(KEY_DEVICE_ID, null)?.let { return it }
+            return UUID.randomUUID().toString().also { prefs.edit { putString(KEY_DEVICE_ID, it) } }
+        }
 
         /** The id the head unit knows this phone by ([WirelessBootstrap]): made once, then always the same. */
         @Synchronized

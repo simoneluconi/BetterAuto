@@ -1,0 +1,9 @@
+syntax="proto2";
+
+package aap_protobuf.aaw;
+
+// WIFI_PING_REQUEST and WIFI_PING_RESPONSE: the phone pings every second while the Bluetooth link is up;
+// a head unit on Google's receiver library hangs up after 10 s without one.
+message WifiPing {
+  optional int64 timestamp_ms = 1;
+}

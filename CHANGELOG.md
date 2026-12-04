@@ -6,6 +6,20 @@ version and date.
 
 ## Unreleased
 
+## 0.4.6 (2026-12-04)
+
+### English
+
+- Wireless with cars that have Android Auto wireless built in on Google's newer receiver (seen on a 2025 Dacia): the
+  car hung up after the first Bluetooth message every time. The phone now sends what these cars wait for (its id,
+  a ping every second) and asks the car to start when it doesn't.
+
+### Italiano
+
+- Wireless con le auto che hanno Android Auto wireless integrato sul ricevitore più recente di Google (vista su una
+  Dacia del 2025): l'auto chiudeva dopo il primo messaggio Bluetooth, ogni volta. Ora il telefono manda quello che
+  queste auto aspettano (il suo id, un ping ogni secondo) e chiede all'auto di partire quando non lo fa lei.
+
 ## 0.4.5 (2026-12-03)
 
 ### English

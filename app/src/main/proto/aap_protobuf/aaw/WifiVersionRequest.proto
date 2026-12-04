@@ -3,8 +3,31 @@ syntax="proto2";
 package aap_protobuf.aaw;
 
 // The head unit's first message on newer units and dongles; it waits for a WifiVersionResponse.
-// Only the version is read: the rest (WiFi channels, head unit info) differs between revisions.
+// Field names from open-headunit's and AARE's decoding of the official app (fields 3-6 from version 4 on).
 message WifiVersionRequest {
   optional uint32 major_version = 1;
   optional uint32 minor_version = 2;
+  // 0 5 GHz only, 1 2.4 GHz only, 2 both, 3 none
+  optional int32 supported_wifi_channel_type = 3;
+  // In MHz
+  repeated int32 supported_wifi_channels = 4;
+  optional WppCarInfo car_info = 5;
+  // Where the head unit takes the bootstrap over TCP on later connections ("0.0.0.0": the WiFi's gateway)
+  optional WppEndpoint wpp_info = 6;
+}
+
+message WppCarInfo {
+  optional string make = 1;
+  optional string model = 2;
+  optional string year = 3;
+  optional string vehicle_id = 4;
+  optional string head_unit_make = 5;
+  optional string head_unit_model = 6;
+  optional string head_unit_software_build = 7;
+  optional string head_unit_software_version = 8;
+}
+
+message WppEndpoint {
+  optional string ip_address = 1;
+  optional uint32 port = 2;
 }

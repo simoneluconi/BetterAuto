@@ -4,10 +4,19 @@ import "aap_protobuf/aaw/Status.proto";
 
 package aap_protobuf.aaw;
 
-// The phone's answer to WifiVersionRequest (field names from aa-proxy-rs' decoder).
+// The phone's answer to WifiVersionRequest (field names from aa-proxy-rs' and open-headunit's decoders).
 message WifiVersionResponse {
   required uint32 major_version = 1;
   required uint32 minor_version = 2;
   optional string device_serial = 3;
   required Status status = 4;
+  // Head units on Google's receiver library drop every other phone message without a device_id
+  optional WppWifiDeviceInfo device_info = 6;
+}
+
+message WppWifiDeviceInfo {
+  optional string device_id = 1;
+  optional string connectivity_lifetime_id = 2;
+  optional string device_name = 3;
+  optional string bluetooth_address = 4;
 }

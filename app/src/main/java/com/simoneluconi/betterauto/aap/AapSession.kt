@@ -22,6 +22,7 @@ import aap_protobuf.service.control.message.VoiceSessionStatusOuterClass.VoiceSe
 import aap_protobuf.service.media.sink.message.AudioStreamTypeOuterClass.AudioStreamType
 import aap_protobuf.service.media.sink.message.DisplayTypeOuterClass.DisplayType
 import aap_protobuf.shared.MessageStatusOuterClass.MessageStatus
+import aap_protobuf.shared.PhoneInfoOuterClass.PhoneInfo
 import android.os.Build
 import com.google.protobuf.ByteString
 import com.google.protobuf.MessageLite
@@ -55,6 +56,8 @@ class AapSession(
     private val onEstablished: () -> Unit = {},
     /** Something the driver should know, with the car's status code when it sent one. Called on the session thread. */
     private val onProblem: (ConnectionProblem, code: Int?) -> Unit = { _, _ -> },
+    /** Wireless only: the id the head unit learnt in the Bluetooth bootstrap, sent again in service discovery. */
+    private val phoneId: String? = null,
     /** The app icon as PNG in [com.simoneluconi.betterauto.AppIcon.Sizes], for the head unit's source list. */
     private val icons: () -> List<ByteArray> = { emptyList() },
 ) : Closeable {
@@ -174,6 +177,7 @@ class AapSession(
         val request = ServiceDiscoveryRequest.newBuilder()
             .setLabelText("BetterAuto")
             .setDeviceName(Build.MODEL)
+        phoneId?.let { request.setPhoneInfo(PhoneInfo.newBuilder().setInstanceId(it)) }
         icons().map(ByteString::copyFrom).let { png ->
             png.getOrNull(0)?.let(request::setSmallIcon)
             png.getOrNull(1)?.let(request::setMediumIcon)
