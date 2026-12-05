@@ -148,6 +148,10 @@ object ShizukuAudio {
     fun allowOngoingCalls(context: Context): String? =
         if (state(context) == State.READY) withService(context) { it.allowOngoingCalls() } else null
 
+    /** Android's recent lines on refused WiFi requests (see [IAudioRouter.wifiRefusals]); null without Shizuku. */
+    fun wifiRefusals(context: Context): String? =
+        if (state(context) == State.READY) withService(context) { it.wifiRefusals() } else null
+
     /** The phone's real Bluetooth address through the shell service; null without Shizuku. */
     fun bluetoothAddress(context: Context): String? =
         if (state(context) == State.READY) withService(context) { it.bluetoothAddress() } else null

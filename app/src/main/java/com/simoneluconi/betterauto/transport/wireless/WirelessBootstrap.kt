@@ -132,7 +132,7 @@ class WirelessBootstrap(
                         val address = host ?: throw IOException("WiFi credentials arrived before the head unit's address")
                         if (info.ssid.isEmpty()) throw IOException("WiFi details without a network name (${shape(payload)})")
                         val security = if (info.hasSecurityMode()) "${info.securityMode}" else "security not stated or unknown (${shape(payload)})"
-                        EventLog.log("Wireless: WiFi \"${info.ssid}\" (${info.bssid}), $security")
+                        EventLog.log("Wireless: WiFi \"${info.ssid}\" (${info.bssid}), $security, password ${describePassword(info.password)}")
                         // Its pings keep coming while the link is up: answered for the whole session
                         if (modern) helper(::listen)
                         return WifiEndpoint(info.ssid, info.password, info.bssid, info.securityMode, address, port)
@@ -267,6 +267,19 @@ class WirelessBootstrap(
                 parts += "cut short"
             }
             return parts.joinToString(" ").ifEmpty { "empty" }
+        }
+
+        /**
+         * A WiFi password's shape for the log, never its characters: Android refuses a WPA2 one outside 8-63
+         * characters (or 64 hex digits) at once. "12 characters", "64 characters, all hex", "none".
+         */
+        internal fun describePassword(password: String): String = when {
+            password.isEmpty() -> "none"
+            else -> buildString {
+                append("${password.length} characters")
+                if (password.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) append(", all hex")
+                if (password.any { it.code !in 0x20..0x7e }) append(", not plain ASCII")
+            }
         }
 
         /** What a version request says about the car, for the log (never the vehicle's id). */

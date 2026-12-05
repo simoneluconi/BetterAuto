@@ -88,6 +88,12 @@ interface IAudioRouter {
     String allowOngoingCalls() = 19;
 
     /**
+     * Android's own recent lines on refused WiFi network requests (an app can't read the system log), the
+     * requests themselves left out and MAC addresses masked, for the wireless log. Empty if there are none.
+     */
+    String wifiRefusals() = 20;
+
+    /**
      * Stops every route and ends the process. Called by Shizuku when the app unbinds for good (fixed transaction
      * id from the Shizuku API), and by the app to end its own shell process (ShizukuShellProcess).
      */

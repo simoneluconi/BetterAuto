@@ -1,7 +1,9 @@
 package com.simoneluconi.betterauto.transport.wireless
 
 import aap_protobuf.aaw.WifiSecurityModeOuterClass.WifiSecurityMode
+import android.app.ActivityManager
 import android.content.Context
+import android.os.SystemClock
 import android.net.ConnectivityManager
 import android.net.MacAddress
 import android.net.Network
@@ -11,6 +13,7 @@ import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSpecifier
 import com.simoneluconi.betterauto.EventLog
+import com.simoneluconi.betterauto.audio.ShizukuAudio
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -22,7 +25,8 @@ import java.util.concurrent.TimeUnit
  */
 class WifiJoin(context: Context) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
-    private val wifiManager = context.applicationContext.getSystemService(WifiManager::class.java)
+    private val appContext = context.applicationContext
+    private val wifiManager = appContext.getSystemService(WifiManager::class.java)
     private var callback: ConnectivityManager.NetworkCallback? = null
 
     @Volatile
@@ -88,12 +92,33 @@ class WifiJoin(context: Context) {
             }
         }
         callback = newCallback
+        val started = SystemClock.elapsedRealtime()
         connectivity.requestNetwork(request, newCallback, timeoutMs.toInt())
         if (!ready.await(timeoutMs + 1000, TimeUnit.MILLISECONDS) || network == null) {
             release()
+            // Refused at once is Android saying no (the app in the background, the WiFi off...), not a missing network
+            val took = SystemClock.elapsedRealtime() - started
+            EventLog.log("Wireless: $way request " + (if (took < 2_000) "refused at once ($took ms)" else "unanswered in ${took / 1000} s") + ", ${conditions()}")
+            // Android says why only in its own log, which Shizuku can read
+            if (took < 2_000) ShizukuAudio.wifiRefusals(appContext)?.lines()?.filter(String::isNotBlank)?.let { lines ->
+                if (lines.isEmpty()) EventLog.log("Wireless: Android logged no reason")
+                lines.forEach { EventLog.log("Wireless: Android: $it") }
+            }
             return null
         }
         return network
+    }
+
+    /** What Android weighs before it takes a request for a network: the phone's WiFi, and whether the app shows. */
+    private fun conditions(): String {
+        val wifi = when (wifiManager?.isWifiEnabled) { true -> "WiFi on"; false -> "WiFi off"; null -> "WiFi unknown" }
+        val info = ActivityManager.RunningAppProcessInfo().also { ActivityManager.getMyMemoryState(it) }
+        val app = when {
+            info.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND -> "app in the foreground"
+            info.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE -> "app as a foreground service"
+            else -> "app in the background (${info.importance})"
+        }
+        return "$wifi, $app"
     }
 
     fun release() {

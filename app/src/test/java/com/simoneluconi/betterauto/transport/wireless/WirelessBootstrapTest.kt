@@ -220,6 +220,14 @@ class WirelessBootstrapTest {
     }
 
     @Test
+    fun aPasswordIsDescribedNeverShown() {
+        assertEquals("11 characters", WirelessBootstrap.describePassword("secret-pass"))
+        assertEquals("64 characters, all hex", WirelessBootstrap.describePassword("ab".repeat(32)))
+        assertEquals("none", WirelessBootstrap.describePassword(""))
+        assertEquals("9 characters, not plain ASCII", WirelessBootstrap.describePassword("pässword1"))
+    }
+
+    @Test
     fun theLogLineSaysTheCarButNotItsId() {
         val line = WirelessBootstrap.describe(daciaRequest)
         assertEquals(true, line.contains("Dacia XJI 2025"))

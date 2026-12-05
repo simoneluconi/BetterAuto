@@ -5,6 +5,7 @@ import com.simoneluconi.betterauto.car.CarMotion
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import aap_protobuf.aaw.WifiSecurityModeOuterClass.WifiSecurityMode
 import aap_protobuf.service.inputsource.message.PointerActionOuterClass.PointerAction
 import aap_protobuf.service.inputsource.message.TouchEventOuterClass.TouchEvent
 import aap_protobuf.shared.InstrumentClusterInputOuterClass.InstrumentClusterInput.InstrumentClusterAction
@@ -52,6 +53,8 @@ import android.os.ParcelFileDescriptor
 import com.simoneluconi.betterauto.audio.CarAudio
 import com.simoneluconi.betterauto.audio.ShizukuAudio
 import com.simoneluconi.betterauto.audio.ShizukuShellProcess
+import com.simoneluconi.betterauto.transport.wireless.WifiEndpoint
+import com.simoneluconi.betterauto.transport.wireless.WifiJoin
 import kotlin.concurrent.thread
 
 /**
@@ -89,6 +92,7 @@ import kotlin.concurrent.thread
  *   ... --es redraw decor    draw the car screen again at one level: decor, views (every view), texture (the
  *                            phone app's picture), layout: to find where a stale picture lives
  *   ... --es uiSize larger   "Size on the car screen": smaller, auto, larger or largest;
+ *   ... --es wifiJoin "ssid,password,WPA2_WPA3_PERSONAL"  the wireless WiFi join alone (WifiJoin), result in the log
  *   ... --es units imperial  distances and pressures: metric, imperial or auto;
  *                            --es temperature fahrenheit: celsius, fahrenheit or auto;
  *                            --es formats uk: dates and numbers as in italy, us, uk or auto
@@ -245,6 +249,23 @@ class DebugInputReceiver : BroadcastReceiver() {
         intent.getStringExtra("units")?.let { name ->
             UnitSystem.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
                 ?.let { LauncherSettings.get(context).setUnitSystem(it) }
+        }
+        intent.getStringExtra("wifiJoin")?.let { spec ->
+            // "ssid,password[,security]": the wireless join alone, as the bootstrap's details would start it
+            val parts = spec.split(',')
+            val security = parts.getOrNull(2)?.let { name -> WifiSecurityMode.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } }
+                ?: WifiSecurityMode.WPA2_PERSONAL
+            thread(name = "debug-wifi-join") {
+                val join = WifiJoin(context)
+                try {
+                    join.join(WifiEndpoint(parts[0], parts.getOrElse(1) { "" }, "", security, "", 0), 20_000)
+                    EventLog.log("Debug: joined \"${parts[0]}\"")
+                } catch (e: Exception) {
+                    EventLog.log("Debug: WiFi join failed: ${e.message}")
+                } finally {
+                    join.release()
+                }
+            }
         }
         intent.getStringExtra("uiSize")?.let { name ->
             UiSize.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }

@@ -6,6 +6,18 @@ version and date.
 
 ## Unreleased
 
+## 0.4.9 (2026-12-05)
+
+### English
+
+- Wireless: when Android refuses to join the car's WiFi, the log now says why (Android's own reason, read through
+  Shizuku), with the phone's WiFi and app state and the password's length (never the password).
+
+### Italiano
+
+- Wireless: quando Android rifiuta di collegarsi al WiFi dell'auto, il log ora dice perché (il motivo di Android,
+  letto tramite Shizuku), con lo stato del WiFi e dell'app e la lunghezza della password (mai la password).
+
 ## 0.4.8 (2026-12-04)
 
 ### English

@@ -243,6 +243,15 @@ class AudioRouterService(private val context: Context) : IAudioRouter.Stub() {
         "exit $exit${if (output.isNotEmpty()) ", $output" else ""}"
     }.getOrElse { "failed: $it" }
 
+    override fun wifiRefusals(): String = runCatching {
+        val (_, output) = shell("logcat", "-d", "-t", "400", "-s", "WifiNetworkFactory", "WifiConfigurationUtil", "WifiService")
+        output.lines().filter { WIFI_REFUSAL.containsMatchIn(it) }.takeLast(6).joinToString("\n") { line ->
+            // The dumps of the request and the network name it: the reason comes before them. Date and ids dropped
+            line.substringBefore("NetworkRequest").substringBefore("WifiNetworkSpecifier [").replace(LOGCAT_PREFIX, "")
+                .replace(MAC, "XX:XX:XX:XX:XX:XX").trim().take(200)
+        }
+    }.getOrElse { "failed: $it" }
+
     private fun shell(vararg command: String): Pair<Int, String> {
         val process = ProcessBuilder(*command).redirectErrorStream(true).start()
         val output = process.inputStream.bufferedReader().readText().trim()
@@ -360,6 +369,9 @@ class AudioRouterService(private val context: Context) : IAudioRouter.Stub() {
     private companion object {
         /** The WiFi setting for a second connection to a local-only network (a head unit's or dongle's). */
         private const val DUAL_WIFI_OVERLAY = "config_wifiMultiStaLocalOnlyConcurrencyEnabled"
+        private val WIFI_REFUSAL = Regex("(?i)reject|invalid|not from|foreground|unfulfill|not allowed|denied|fail")
+        private val MAC = Regex("(?i)\\b([0-9a-f]{2}:){5}[0-9a-f]{2}\\b")
+        private val LOGCAT_PREFIX = Regex("^\\S+\\s+\\S+\\s+\\d+\\s+\\d+\\s+[VDIWEF]\\s+")
         val POLICY: Class<*> = Class.forName("android.media.audiopolicy.AudioPolicy")
         val MIX: Class<*> = Class.forName("android.media.audiopolicy.AudioMix")
 
