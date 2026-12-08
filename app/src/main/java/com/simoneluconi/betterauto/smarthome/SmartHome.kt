@@ -153,6 +153,24 @@ object SmartHome {
         _arrivalAtStart.value = value
     }
 
+    /** The car screen's tab last left open for [providerId], kept across sessions. */
+    fun screenTab(providerId: String): String? = settingsStore?.screenTab(providerId)
+
+    fun setScreenTab(providerId: String, tab: String) {
+        settingsStore?.setScreenTab(providerId, tab)
+    }
+
+    /**
+     * The devices that show by themselves on arriving (every place whose buttons are on, each in the driver's
+     * order): the car screen's "Auto" tab, while the arrival buttons are on at all ([arrivalEnabled]).
+     */
+    fun arrivalDevices(catalog: SmartCatalog?, choice: ProviderChoice): List<SmartDevice> {
+        if (catalog == null) return emptyList()
+        return choice.activePlaces.values
+            .flatMap { place -> place.sorted(catalog.devices.filter { it.id in place.devices }) { it.id } }
+            .distinctBy { it.id }
+    }
+
     fun setArrivalEnabled(value: Boolean) {
         val store = settingsStore ?: return
         if (store.arrivalEnabled.value == value) return

@@ -79,7 +79,9 @@ import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /**
  * What a screen asks of its [CarMap]: zoom, and back to the car. [following] turns false when the driver
@@ -149,13 +151,34 @@ class CarMapState(private var defaultZoom: Double, private val tilt: Double) {
         val band = if (!enabled) 0 else speedMs?.let { speedBand(it * 3.6, speedBand) } ?: speedBand
         if (band == speedBand) return
         speedBand = band
+        autoZoomChanged()
+    }
+
+    /** How far out the next turn of a guidance takes the map: 0 near it (or no guidance), up to 3 when it is far. */
+    private var turnBand = 0
+
+    /**
+     * The distance to the guidance's next turn ([enabled]: the same automatic zoom setting): while it is far there is
+     * nothing to see close up, so the map shows more road; as the turn comes near, it comes close again. Null: no turn
+     * to go to (no guidance, a new route being asked).
+     */
+    internal fun onNextTurn(toNextM: Double?, enabled: Boolean) {
+        val band = if (!enabled || toNextM == null) 0 else turnBand(toNextM, turnBand)
+        if (band == turnBand) return
+        turnBand = band
+        autoZoomChanged()
+    }
+
+    /** The speed or the next turn asks for another zoom: slowly there, unless the driver chose one. */
+    private fun autoZoomChanged() {
         if (zoomChosen || !following) return
         zoom = speedZoom()
         val component = map?.locationComponent ?: return
         if (!transitioning() && component.isLocationComponentActivated && component.cameraMode in Tracking) component.zoomWhileTracking(zoom, SPEED_ZOOM_MS)
     }
 
-    private fun speedZoom() = (defaultZoom - speedBand).coerceIn(MIN_ZOOM, MAX_ZOOM)
+    /** The default zoom, as far out as the speed or the next turn asks (whichever asks more). */
+    private fun speedZoom() = (defaultZoom - maxOf(speedBand, turnBand)).coerceIn(MIN_ZOOM, MAX_ZOOM)
 
     internal fun dismissed() {
         following = false
@@ -359,6 +382,21 @@ class CarMapState(private var defaultZoom: Double, private val tilt: Double) {
 
         private const val OVERVIEW_FREE_SHARE = 0.3
 
+        /**
+         * The next turn's band for [toNextM], coming from [current]: one step out from 800 m, two from 2 km, three from
+         * 5 km; back in a step below 600 m, 1.6 km and 4 km, so a distance going back and forth (a bend that turns
+         * away from the junction and back) doesn't pump the zoom.
+         */
+        internal fun turnBand(toNextM: Double, current: Int): Int = when {
+            toNextM >= 5_000 -> 3
+            toNextM >= 4_000 && current >= 3 -> 3
+            toNextM >= 2_000 -> 2
+            toNextM >= 1_600 && current >= 2 -> 2
+            toNextM >= 800 -> 1
+            toNextM >= 600 && current >= 1 -> 1
+            else -> 0
+        }
+
         /** The speed band for [kmh], coming from [current]: up at 65 and 105 km/h, back down at 55 and 95. */
         internal fun speedBand(kmh: Double, current: Int): Int = when {
             kmh >= 105 -> 2
@@ -459,19 +497,32 @@ fun CarMap(
         state.onSpeed(MapLocation.fix.value?.speedMs, autoZoom)
         MapLocation.fix.filterNotNull().collect { state.onSpeed(it.speedMs, autoZoom) }
     }
+    // Guided: how far the next turn is (none while a new route is asked: the old turn no longer counts)
+    LaunchedEffect(autoZoom) {
+        Navigation.state.map { s -> s?.takeIf { s.next != null && !s.rerouting }?.toNextM }.collect { state.onNextTurn(it, autoZoom) }
+    }
 
     LaunchedEffect(style) {
         val map = state.map ?: return@LaunchedEffect
         if (style == null) return@LaunchedEffect
         var fedAt = 0L
+        var fedRealtime = 0L
         MapLocation.fix.filterNotNull().collect { fix ->
             // A car sends some fixes a tenth of a second after the one before: MapLibre glides to the next one in the
             // time between the last two, so the car lurched ahead and then stood still for a second. Evenly, at most
             // about one a second
             if (fedAt != 0L && fix.at - fedAt in 0 until MIN_FEED_MS) return@collect
             fedAt = fix.at
-            // On the route, or else on the road, when the GPS is just a few metres beside it
-            val shown = Navigation.snapToRoute(fix) ?: RoadInfo.snap(fix) ?: fix
+            // MapLibre glides to each position in the time since the one before (the next one comes about as late):
+            // given where the car is now, the car was drawn that much behind (1.15 s measured on a replayed drive,
+            // over 1 s with a car GPS's one fix a second). Given where the car will be as the glide ends, it is drawn
+            // where it is, and the map turns with it in a bend instead of after it
+            val now = SystemClock.elapsedRealtime()
+            val leadS = if (fedRealtime == 0L) 0.0 else ((now - fedRealtime) / 1000.0).coerceAtMost(MAX_LEAD_S)
+            fedRealtime = now
+            val leadM = (fix.speedMs ?: 0f).toDouble().coerceAtLeast(0.0) * leadS
+            // On the route, or else on the road, when the GPS is just a few metres beside it; else straight on
+            val shown = Navigation.snapToRoute(fix, leadM) ?: RoadInfo.snap(fix, leadM) ?: fix.ahead(leadM)
             map.locationComponent.forceLocationUpdate(shown.toLocation())
             // The map opened before any position, far out: the first one brings it down to the car
             if (!state.placed) state.camera(map, animate = true) else state.keepTracking(map, shown)
@@ -611,6 +662,9 @@ private fun setUp(
             .pulseEnabled(false)
             .enableStaleState(false)
             .elevation(0f)
+            // A glide as long as the time between positions (MapLibre's 1.1 by default): the position given is where
+            // the car will be just then (the lead in the positions' collector)
+            .trackingAnimationDurationMultiplier(1f)
             .build()
         component.activateLocationComponent(
             LocationComponentActivationOptions.Builder(context, loaded)
@@ -901,6 +955,26 @@ private const val MAX_FPS = 30
 
 /** Fixes closer together than this are not drawn one by one (see the position collector). */
 private const val MIN_FEED_MS = 500L
+
+/** MapLibre's longest glide to a position: the car drawn ahead of a fix by no more than this. */
+private const val MAX_LEAD_S = 2.0
+
+/** Moving, the car's next position [meters] straight on along its heading (no road to follow it on). */
+private fun MapFix.ahead(meters: Double): MapFix {
+    val way = bearing
+    if (meters <= 0 || way == null || (speedMs ?: 0f) < STRAIGHT_LEAD_MIN_MS) return this
+    val rad = Math.toRadians(way.toDouble())
+    val north = meters * cos(rad)
+    val east = meters * sin(rad)
+    return copy(
+        latitude = latitude + Math.toDegrees(north / EARTH_RADIUS_M),
+        longitude = longitude + Math.toDegrees(east / (EARTH_RADIUS_M * cos(Math.toRadians(latitude)))),
+    )
+}
+
+/** Slower than this the GPS's heading wanders: no straight lead. */
+private const val STRAIGHT_LEAD_MIN_MS = 4f
+private const val EARTH_RADIUS_M = 6_371_000.0
 private const val RECENTER_AFTER_MS = 15_000L
 
 /** Before the first position: Europe from afar. */

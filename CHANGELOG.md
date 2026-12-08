@@ -6,6 +6,26 @@ version and date.
 
 ## Unreleased
 
+## 0.4.10 (2026-12-08)
+
+### English
+
+- Smart home in the car: a first "Auto" tab with the devices set to show by themselves on arriving at a place
+  (the arrival buttons), and the screen opens on the tab last left open.
+- Map: the car is drawn where it is, no longer about a second behind (the map glided to each position as the next
+  one came): in bends the map now turns with the car, with or without a route.
+- Map: "Zoom with speed" is now "Automatic zoom": during a navigation the map also shows more road while the next
+  turn is far (from 800 m, 2 km and 5 km), and comes close again as it nears.
+
+### Italiano
+
+- Casa intelligente in auto: un primo tab "Auto" con i dispositivi impostati per comparire da soli arrivando in
+  un luogo (i pulsanti all'arrivo), e la schermata si riapre sull'ultimo tab lasciato aperto.
+- Mappa: l'auto è disegnata dove si trova, non più circa un secondo indietro (la mappa scivolava verso ogni
+  posizione mentre arrivava la successiva): in curva ora la mappa gira insieme all'auto, con o senza percorso.
+- Mappa: "Zoom secondo la velocità" diventa "Zoom automatico": durante la navigazione la mappa mostra più strada
+  anche quando la prossima svolta è lontana (da 800 m, 2 km e 5 km) e torna vicina man mano che si avvicina.
+
 ## 0.4.9 (2026-12-05)
 
 ### English

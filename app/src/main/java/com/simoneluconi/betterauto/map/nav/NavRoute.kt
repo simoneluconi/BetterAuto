@@ -1,5 +1,6 @@
 package com.simoneluconi.betterauto.map.nav
 
+import com.simoneluconi.betterauto.map.bearingDeg
 import com.simoneluconi.betterauto.map.distanceM
 import org.json.JSONArray
 import org.json.JSONObject
@@ -84,6 +85,25 @@ class NavRoute(
         val length = c[i + 1] - c[i]
         val t = if (length <= 0) 0.0 else (m - c[i]) / length
         return times[i] + (times[i + 1] - times[i]) * t
+    }
+
+    /** The point [alongM] metres along the route (kept on it) and the line's direction there: latitude, longitude, bearing. */
+    fun pointAt(alongM: Double): Triple<Double, Double, Float> {
+        val c = cumulative
+        val m = alongM.coerceIn(0.0, c.last())
+        var i = java.util.Arrays.binarySearch(c, m)
+        if (i < 0) i = -i - 2
+        i = i.coerceIn(0, size - 2)
+        // Points on top of each other have no direction: the next piece that has one
+        var j = i
+        while (j < size - 2 && c[j + 1] - c[j] <= 0) j++
+        val length = c[i + 1] - c[i]
+        val t = if (length <= 0) 0.0 else ((m - c[i]) / length).coerceIn(0.0, 1.0)
+        return Triple(
+            lat(i) + (lat(i + 1) - lat(i)) * t,
+            lon(i) + (lon(i + 1) - lon(i)) * t,
+            bearingDeg(lat(j), lon(j), lat(j + 1), lon(j + 1)),
+        )
     }
 
     /**

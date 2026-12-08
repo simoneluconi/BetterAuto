@@ -630,6 +630,7 @@
     <string name="smarthome_car_offline">Non raggiungibile al momento, riprovo</string>
     <string name="smarthome_car_auth">Accedi di nuovo dall\'app BetterAuto sul telefono</string>
     <string name="smarthome_area_all">Tutti</string>
+    <string name="smarthome_tab_auto">Auto</string>
     <string name="smarthome_arrival_close">Chiudi</string>
     <string name="smarthome_arrival_reopen">Pulsanti all\'arrivo: %1$s</string>
     <string name="smarthome_state_open">Aperto</string>
@@ -703,8 +704,8 @@
     <string name="option_map_close">Vicino</string>
     <string name="option_map_medium">Medio</string>
     <string name="option_map_far">Lontano</string>
-    <string name="settings_map_auto_zoom">Zoom secondo la velocità</string>
-    <string name="settings_map_auto_zoom_desc">Più l\'auto va veloce, più strada davanti mostra la mappa; in città torna vicina. Girando la manopola comandi tu, finché la mappa non torna sull\'auto.</string>
+    <string name="settings_map_auto_zoom">Zoom automatico</string>
+    <string name="settings_map_auto_zoom_desc">Più l\'auto va veloce, o più è lontana la prossima svolta del navigatore, più strada davanti mostra la mappa; in città e vicino alla svolta torna vicina. Girando la manopola comandi tu, finché la mappa non torna sull\'auto.</string>
     <string name="settings_speed_limit">Limite di velocità</string>
     <string name="settings_speed_limit_desc">Il limite della strada su cui sei, dai dati di OpenStreetMap: compare solo dove i dati lo indicano, mai indovinato.</string>
     <string name="settings_guidance_voice">Indicazioni vocali</string>

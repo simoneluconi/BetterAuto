@@ -137,6 +137,58 @@ class RoadSegment(
         return best
     }
 
+    /**
+     * The point [meters] along the road from the one nearest to [latitude], [longitude], going the way the road is
+     * drawn ([forward]) or against it, and the way along it there ([RoadPoint.bearing] the way of travel). Stops at
+     * the road's end: what comes after a junction is not known. Null for a road with no length.
+     */
+    fun ahead(latitude: Double, longitude: Double, forward: Boolean, meters: Double): RoadPoint? {
+        val cosLat = cos(Math.toRadians(latitude))
+        fun x(i: Int) = Math.toRadians(lon(i) - longitude) * cosLat * EARTH_RADIUS_M
+        fun y(i: Int) = Math.toRadians(lat(i) - latitude) * EARTH_RADIUS_M
+        // The nearest piece and where on it
+        var best = Double.MAX_VALUE
+        var piece = -1
+        var at = 0.0
+        for (i in 0 until size - 1) {
+            val dx = x(i + 1) - x(i)
+            val dy = y(i + 1) - y(i)
+            val len2 = dx * dx + dy * dy
+            if (len2 == 0.0) continue
+            val t = ((-x(i)) * dx + (-y(i)) * dy).div(len2).coerceIn(0.0, 1.0)
+            val d = sqrt((x(i) + t * dx) * (x(i) + t * dx) + (y(i) + t * dy) * (y(i) + t * dy))
+            if (d < best) {
+                best = d
+                piece = i
+                at = t
+            }
+        }
+        if (piece < 0) return null
+        // Walked piece by piece, from the point on it to the end the car goes to
+        var left = meters.coerceAtLeast(0.0)
+        var i = piece
+        var t = at
+        while (true) {
+            val from = if (forward) i else i + 1
+            val to = if (forward) i + 1 else i
+            val dx = x(to) - x(from)
+            val dy = y(to) - y(from)
+            val length = sqrt(dx * dx + dy * dy)
+            // How far along this piece the car is, the way it goes
+            val done = if (forward) t else 1 - t
+            val rest = length * (1 - done)
+            val bearing = (Math.toDegrees(atan2(dx, dy)) + 360) % 360
+            val last = if (forward) i >= size - 2 else i <= 0
+            if (left <= rest || last) {
+                val f = if (length <= 0) 1.0 else (done + minOf(left, rest) / length).coerceIn(0.0, 1.0)
+                return RoadPoint(lat(from) + (lat(to) - lat(from)) * f, lon(from) + (lon(to) - lon(from)) * f, best, bearing)
+            }
+            left -= rest
+            i += if (forward) 1 else -1
+            t = if (forward) 0.0 else 1.0
+        }
+    }
+
     /** The limit for a car at [fraction] of the road going [direction]; null when the data says nothing sure. */
     fun limitAt(fraction: Double, direction: TravelDirection?): SpeedLimit? {
         val applying = limits.filter { r -> r.direction == null || direction == null || r.direction == direction }

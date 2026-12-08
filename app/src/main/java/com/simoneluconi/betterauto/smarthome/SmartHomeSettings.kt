@@ -33,6 +33,11 @@ class SmartHomeSettings(context: Context) {
         prefs.edit { putBoolean(KEY_ARRIVAL_AT_START, value) }
     }
 
+    /** The car screen's tab last left open for [providerId] ("auto", "all" or "area:<id>"), null if none yet. */
+    fun screenTab(providerId: String): String? = prefs.getString(KEY_TAB_PREFIX + providerId, null)
+
+    fun setScreenTab(providerId: String, tab: String) = prefs.edit { putString(KEY_TAB_PREFIX + providerId, tab) }
+
     fun choice(providerId: String): ProviderChoice = _choices.value[providerId] ?: ProviderChoice()
 
     @Synchronized
@@ -45,7 +50,7 @@ class SmartHomeSettings(context: Context) {
     @Synchronized
     fun forget(providerId: String) {
         _choices.value = _choices.value - providerId
-        prefs.edit { remove(KEY_PREFIX + providerId) }
+        prefs.edit { remove(KEY_PREFIX + providerId); remove(KEY_TAB_PREFIX + providerId) }
     }
 
     private fun load(): Map<String, ProviderChoice> = prefs.all.mapNotNull { (key, value) ->
@@ -57,6 +62,7 @@ class SmartHomeSettings(context: Context) {
         private const val KEY_PREFIX = "choice."
         private const val KEY_ARRIVAL = "arrival_enabled"
         private const val KEY_ARRIVAL_AT_START = "arrival_at_start"
+        private const val KEY_TAB_PREFIX = "tab."
 
         fun encode(c: ProviderChoice): String = JSONObject()
             .putOpt("selected", c.selected?.let { JSONArray(it.sorted()) })

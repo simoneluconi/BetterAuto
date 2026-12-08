@@ -13,6 +13,9 @@ internal class TripPace {
     private var predictedS = 0.0
     private var drivenM = 0.0
 
+    /** Of [drivenM], what the car's own GPS saw (not the phone's, an estimate or a pretend drive on the bench). */
+    private var carGpsM = 0.0
+
     // Where the car was last seen on the current route
     private var lastAtMs = 0L
     private var lastAlongM = 0.0
@@ -22,6 +25,7 @@ internal class TripPace {
         realS = 0.0
         predictedS = 0.0
         drivenM = 0.0
+        carGpsM = 0.0
         lastAtMs = 0L
     }
 
@@ -31,14 +35,18 @@ internal class TripPace {
         lastAlongM = 0.0
     }
 
-    /** The car is [alongM] metres along [route] at [nowMs] ([android.os.SystemClock.elapsedRealtime]). */
-    fun onRoute(route: NavRoute, alongM: Double, nowMs: Long) {
+    /**
+     * The car is [alongM] metres along [route] at [nowMs] ([android.os.SystemClock.elapsedRealtime]), as the car's own
+     * GPS says ([carGps]) or not.
+     */
+    fun onRoute(route: NavRoute, alongM: Double, nowMs: Long, carGps: Boolean = true) {
         // Only forward: a fix a little behind the last is the GPS wandering, not the car going back
         val along = max(alongM, lastAlongM)
         if (lastAtMs != 0L && nowMs > lastAtMs) {
             realS += (nowMs - lastAtMs) / 1000.0
             predictedS += route.secondsTo(along) - route.secondsTo(lastAlongM)
             drivenM += along - lastAlongM
+            if (carGps) carGpsM += along - lastAlongM
         }
         lastAtMs = nowMs
         lastAlongM = along
@@ -58,6 +66,15 @@ internal class TripPace {
         return "%.1f km on the route in %.1f min, Valhalla's time %.1f min (x%.2f), %.0f km/h".format(
             java.util.Locale.ROOT, drivenM / 1000, realS / 60, predictedS / 60, realS / predictedS, drivenM / realS * 3.6,
         )
+    }
+
+    /**
+     * This trip's pace to keep ([PaceHistory]), so a later trip can start from the driver's usual one; null when too
+     * little was driven to say anything. [arrived]: the trip ended at its destination, not cut short.
+     */
+    fun record(arrived: Boolean, date: String): PaceRecord? {
+        if (drivenM < MIN_DRIVEN_M || predictedS <= 0 || realS <= 0) return null
+        return PaceRecord(date, drivenM / 1000, realS / 60, predictedS / 60, arrived, carGpsM / drivenM)
     }
 
     companion object {

@@ -46,8 +46,8 @@ import com.simoneluconi.betterauto.ui.launcher.contentFocus
 import com.simoneluconi.betterauto.ui.theme.LocalCarColors
 
 /**
- * The car's smart-home screen for one provider: area chips on top (like the music tabs), then the
- * chosen devices as big tiles with live state. One tap acts. Problems with the service show as one
+ * The car's smart-home screen for one provider: tabs on top (like the music tabs: "Auto" with the arrival
+ * buttons, "All", then the areas; the last one open is kept), then the devices as big tiles with live state. One tap acts. Problems with the service show as one
  * calm line; the tiles keep their last known state.
  */
 @Composable
@@ -72,11 +72,30 @@ fun SmartHomeScreen(modifier: Modifier = Modifier) {
     val states by provider.states.collectAsStateWithLifecycle()
     val feedback by SmartHome.feedback.collectAsStateWithLifecycle()
     val link by provider.link.collectAsStateWithLifecycle()
-    val devices = SmartHome.chosenDevices(catalog, choices[provider.id] ?: ProviderChoice())
-    // Areas that hold chosen devices, in the service's order; "All" first when there are several
+    val arrivalOn by SmartHome.arrivalEnabled.collectAsStateWithLifecycle()
+    val choice = choices[provider.id] ?: ProviderChoice()
+    val devices = SmartHome.chosenDevices(catalog, choice)
+    // "Auto" first: what shows by itself on arriving at a place (the arrival buttons that are on)
+    val auto = if (arrivalOn) SmartHome.arrivalDevices(catalog, choice) else emptyList()
+    // Areas that hold chosen devices, in the service's order; "All" before them when there are several
     val areas = catalog?.areas.orEmpty().filter { a -> devices.any { it.areaId == a.id } }
-    var area by remember(provider.id) { mutableStateOf<String?>(null) }
-    val shown = if (area == null) devices else devices.filter { it.areaId == area }
+    val tabs = buildList {
+        if (auto.isNotEmpty()) add(TAB_AUTO)
+        if (auto.isNotEmpty() || areas.size > 1) add(TAB_ALL)
+        if (areas.size > 1) areas.forEach { add(TAB_AREA + it.id) }
+    }
+    // The tab last left open, kept across sessions; one gone (or not loaded yet) shows the first meanwhile
+    var saved by remember(provider.id) { mutableStateOf(SmartHome.screenTab(provider.id)) }
+    val tab = saved?.takeIf { it in tabs } ?: tabs.firstOrNull() ?: TAB_ALL
+    fun open(t: String) {
+        saved = t
+        SmartHome.setScreenTab(provider.id, t)
+    }
+    val shown = when {
+        tab == TAB_AUTO -> auto
+        tab.startsWith(TAB_AREA) -> devices.filter { it.areaId == tab.removePrefix(TAB_AREA) }
+        else -> devices
+    }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -84,14 +103,18 @@ fun SmartHomeScreen(modifier: Modifier = Modifier) {
             CarLabel(provider.name, 26.sp, colors.text, Modifier.weight(1f, fill = false), weight = FontWeight.ExtraBold)
             linkProblem(link)?.let { CarLabel(it, 18.sp, colors.text2, Modifier.weight(1f), maxLines = 2) }
         }
-        if (areas.size > 1) {
+        val chips = tabs.size > 1
+        if (chips) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                item { AreaChip(stringResource(R.string.smarthome_area_all), area == null, Modifier.contentFocus()) { area = null } }
-                items(areas, key = { it.id }) { a -> AreaChip(a.name, area == a.id) { area = a.id } }
+                if (TAB_AUTO in tabs) item { AreaChip(stringResource(R.string.smarthome_tab_auto), tab == TAB_AUTO, Modifier.contentFocus()) { open(TAB_AUTO) } }
+                item {
+                    AreaChip(stringResource(R.string.smarthome_area_all), tab == TAB_ALL, if (TAB_AUTO in tabs) Modifier else Modifier.contentFocus()) { open(TAB_ALL) }
+                }
+                if (areas.size > 1) items(areas, key = { it.id }) { a -> AreaChip(a.name, tab == TAB_AREA + a.id) { open(TAB_AREA + a.id) } }
             }
         }
         when {
-            devices.isEmpty() -> SmartHomeMessage(stringResource(if (catalog == null) R.string.smarthome_car_loading else R.string.smarthome_car_none_chosen))
+            shown.isEmpty() -> SmartHomeMessage(stringResource(if (catalog == null) R.string.smarthome_car_loading else R.string.smarthome_car_none_chosen))
             else -> {
                 // Without area chips the first tile's main control takes the knob's nudge
                 val main = LocalContentFocus.current
@@ -105,7 +128,7 @@ fun SmartHomeScreen(modifier: Modifier = Modifier) {
                         SmartDeviceTile(
                             provider, device, states[device.id], feedback[device.key],
                             onAction = { SmartHome.perform(provider, device, it) },
-                            focus = if (areas.size <= 1 && device == shown.first()) main else null,
+                            focus = if (!chips && device == shown.first()) main else null,
                         )
                     }
                 }
@@ -138,7 +161,12 @@ internal fun linkProblem(link: LinkState): String? = when (link) {
     else -> null
 }
 
-private val NoCatalog: StateFlow<SmartCatalog?> = MutableStateFlow(null)
+// The car screen's tabs, as remembered: what shows on arriving, every chosen device, one area
+private const val TAB_AUTO = "auto"
+private const val TAB_ALL = "all"
+private const val TAB_AREA = "area:"
+
+private val NoCatalog:StateFlow<SmartCatalog?> = MutableStateFlow(null)
 
 /**
  * The home widget of one smart-home group, by its slot parameter ("provider/group"): the group's card,

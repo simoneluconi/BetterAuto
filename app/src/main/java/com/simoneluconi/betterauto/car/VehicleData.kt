@@ -193,6 +193,10 @@ object VehicleData {
         rebuild()
     }
 
+    /** Whether pretend data (the bench's demo source: a replayed or pretend drive) gives [field] now, not the car. */
+    @Synchronized
+    fun isDemo(field: VehicleField<*>): Boolean = sources[VehicleSource.DEMO]?.let { it.live && field in it.values } == true
+
     /** [source] stopped talking: its values stay as last known, its raw extras go. */
     @Synchronized
     fun stop(source: VehicleSource) {

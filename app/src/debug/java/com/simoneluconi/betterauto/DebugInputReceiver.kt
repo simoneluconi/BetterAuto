@@ -166,6 +166,8 @@ import kotlin.concurrent.thread
  *                            debug build records the car's movement to files/trips (TripRecorder); "latest", a
  *                            trip's file name, or a GPX file's path on the phone (/sdcard/Download/route.gpx);
  *                            "off" stops it. --ez trips true lists the recorded drives in the log
+ *   ... --es mapLag on|off  during a replay, how many seconds behind the car the map shows it (MapLagProbe), logged
+ *                            every 30 s and in all at "off"
  */
 class DebugInputReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -442,6 +444,10 @@ class DebugInputReceiver : BroadcastReceiver() {
             val parts = spec.split(',').map { it.trim() }
             if (parts[0] == "off") TripReplay.stop()
             else TripReplay.play(context, parts[0], parts.getOrNull(1)?.toDoubleOrNull() ?: 1.0, parts.getOrNull(2)?.toDoubleOrNull() ?: 0.0)
+        }
+        when (intent.getStringExtra("mapLag")) {
+            "on" -> MapLagProbe.start()
+            "off" -> MapLagProbe.stop()
         }
         if (intent.hasExtra("trips")) {
             val trips = TripRecorder.trips(context)

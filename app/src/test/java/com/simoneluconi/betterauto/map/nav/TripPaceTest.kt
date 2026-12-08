@@ -61,4 +61,25 @@ class TripPaceTest {
         pace.reset()
         assertEquals(1.0, pace.ratio, 1e-9)
     }
+
+    @Test
+    fun aTripsPaceIsKeptWithHowMuchTheCarsGpsSaw() {
+        val pace = TripPace()
+        // A real clock: 0 would read as "no time yet" and leave the first second out
+        pace.newRoute(1_000)
+        // Too little driven: nothing to keep
+        var clock = pace.drive(0.0, 1_000.0, 60, 1_000)
+        assertEquals(null, pace.record(arrived = false, date = "2026-12-08"))
+        // 3 km more, the last of them with no car GPS (a tunnel, the phone's)
+        clock = pace.drive(1_000.0, 3_000.0, 120, clock)
+        for (s in 1..60) pace.onRoute(route, 3_000.0 + 1_000.0 * s / 60, clock + s * 1000L, carGps = false)
+        val record = pace.record(arrived = true, date = "2026-12-08")!!
+        assertEquals(4.0, record.km, 0.01)
+        assertEquals(4.0, record.realMin, 0.01)
+        assertEquals(route.secondsTo(4_000.0) / 60, record.valhallaMin, 0.01)
+        assertEquals(0.75, record.carGpsShare, 0.01)
+        assertEquals(true, record.arrived)
+        // Kept and read back alike
+        assertEquals(listOf(record), PaceHistory.decode(PaceHistory.encode(listOf(record))))
+    }
 }

@@ -633,6 +633,7 @@
     <string name="smarthome_car_offline">Not reachable right now, trying again</string>
     <string name="smarthome_car_auth">Sign in again in the BetterAuto app on the phone</string>
     <string name="smarthome_area_all">All</string>
+    <string name="smarthome_tab_auto">Auto</string>
     <string name="smarthome_arrival_close">Close</string>
     <string name="smarthome_arrival_reopen">Arrival buttons: %1$s</string>
     <string name="smarthome_state_open">Open</string>
@@ -706,8 +707,8 @@
     <string name="option_map_close">Close</string>
     <string name="option_map_medium">Medium</string>
     <string name="option_map_far">Far</string>
-    <string name="settings_map_auto_zoom">Zoom with speed</string>
-    <string name="settings_map_auto_zoom_desc">The map shows more road ahead as the car goes faster, and comes closer again in town. Turning the knob takes over until the map comes back to the car.</string>
+    <string name="settings_map_auto_zoom">Automatic zoom</string>
+    <string name="settings_map_auto_zoom_desc">The map shows more road ahead as the car goes faster, or while the next turn of the navigation is far, and comes closer again in town and as the turn nears. Turning the knob takes over until the map comes back to the car.</string>
     <string name="settings_speed_limit">Speed limit</string>
     <string name="settings_speed_limit_desc">The limit of the road you are on, from OpenStreetMap: shown only where the map data states it, never guessed.</string>
     <string name="settings_guidance_voice">Voice guidance</string>

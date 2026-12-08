@@ -1,6 +1,7 @@
 package com.simoneluconi.betterauto
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Xml
 import com.simoneluconi.betterauto.car.FieldValue
 import com.simoneluconi.betterauto.car.Gear
@@ -55,8 +56,13 @@ object TripReplay {
         val fromMs = (fromS * 1000).toLong()
         EventLog.log("Debug: replaying ${file.name} (${events.size} readings, ${(events.lastOrNull()?.first ?: 0) / 1000} s) at ${speed}x from ${fromMs / 1000} s")
         TripRecorder.paused = true
+        val start = System.currentTimeMillis()
+        // Where the car was when, on this replay's clock: what the map should show at each moment (MapLagProbe)
+        val base = SystemClock.uptimeMillis()
+        track = if (file.name.endsWith(".gpx", true)) emptyList() else positions(file).map { (t, lat, lon) ->
+            Triple(base + ((t - fromMs) / speed).toLong(), lat, lon)
+        }
         job = scope.launch {
-            val start = System.currentTimeMillis()
             for ((t, publish) in events) {
                 val wait = ((t - fromMs) / speed).toLong() - (System.currentTimeMillis() - start)
                 if (wait > 0) delay(wait)
@@ -67,10 +73,47 @@ object TripReplay {
         }
     }
 
+    /** The replayed positions, each at the [SystemClock.uptimeMillis] it is published at; empty with none. */
+    @Volatile
+    var track: List<Triple<Long, Double, Double>> = emptyList()
+        private set
+
+    /** Where the replayed car is at [uptimeMs], between the position before and the one after; null outside them. */
+    fun truthAt(uptimeMs: Long): Pair<Double, Double>? {
+        val points = track
+        var i = points.binarySearchBy(uptimeMs) { it.first }
+        if (i >= 0) return points[i].second to points[i].third
+        i = -i - 1
+        if (i == 0 || i >= points.size) return null
+        val (t0, lat0, lon0) = points[i - 1]
+        val (t1, lat1, lon1) = points[i]
+        // A gap (a tunnel, the car standing): no telling where it was in between
+        if (t1 - t0 > MAX_GAP_MS) return null
+        val f = (uptimeMs - t0).toDouble() / (t1 - t0)
+        return lat0 + (lat1 - lat0) * f to lon0 + (lon1 - lon0) * f
+    }
+
+    private const val MAX_GAP_MS = 3_000L
+
+    /** The recorded positions; one repeated (the car keeps sending the last fix) only the first time. */
+    private fun positions(file: File): List<Triple<Long, Double, Double>> {
+        val out = ArrayList<Triple<Long, Double, Double>>()
+        for (line in file.readLines()) {
+            val o = runCatching { JSONObject(line) }.getOrNull() ?: continue
+            val a = o.optJSONArray("pos") ?: continue
+            val lat = a.getDouble(0)
+            val lon = a.getDouble(1)
+            val last = out.lastOrNull()
+            if (last == null || last.second != lat || last.third != lon) out += Triple(o.optLong("t"), lat, lon)
+        }
+        return out
+    }
+
     fun stop() {
         if (job == null) return
         job?.cancel()
         job = null
+        track = emptyList()
         TripRecorder.paused = false
         VehicleData.publish(
             VehicleSource.DEMO,

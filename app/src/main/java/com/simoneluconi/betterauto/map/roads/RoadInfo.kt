@@ -95,10 +95,11 @@ object RoadInfo {
 
     /**
      * Where the map draws the car with no route to follow: on the road it is on, when the GPS puts it within [SNAP_M]
-     * and, moving, going the road's way (just past a junction the road matched is still the one left behind: no).
+     * and, moving, going the road's way (just past a junction the road matched is still the one left behind: no),
+     * [leadM] further on along the road the way the car goes (not past the road's end).
      * Null otherwise. Main thread; the road comes from the last lookup.
      */
-    fun snap(fix: MapFix): MapFix? {
+    fun snap(fix: MapFix, leadM: Double = 0.0): MapFix? {
         if (users == 0) return null
         val road = lastSegment ?: return null
         val point = road.nearestPoint(fix.latitude, fix.longitude) ?: return null
@@ -107,7 +108,13 @@ object RoadInfo {
         if ((fix.speedMs ?: 0f) < MOVING_MS || bearing == null) return fix.copy(latitude = point.latitude, longitude = point.longitude)
         val diff = RoadMatcher.angleDiff(bearing.toDouble(), point.bearing)
         if (minOf(diff, 180 - diff) > SNAP_ANGLE_DEG) return null
-        val along = if (diff <= 90) point.bearing else (point.bearing + 180) % 360
+        val forward = diff <= 90
+        if (leadM > 0) {
+            road.ahead(fix.latitude, fix.longitude, forward, leadM)?.let {
+                return fix.copy(latitude = it.latitude, longitude = it.longitude, bearing = it.bearing.toFloat())
+            }
+        }
+        val along = if (forward) point.bearing else (point.bearing + 180) % 360
         return fix.copy(latitude = point.latitude, longitude = point.longitude, bearing = along.toFloat())
     }
 

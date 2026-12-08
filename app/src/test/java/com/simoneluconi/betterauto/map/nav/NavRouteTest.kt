@@ -192,4 +192,18 @@ class NavRouteTest {
         assertEquals(9.014, route.slice(corner, corner * 10).last(), 1e-9)
         assertEquals(0, route.slice(100.0, 100.0).size)
     }
+
+    @Test
+    fun aPointFurtherAlongTheRouteRoundTheCorner() {
+        // Where the map draws the car a moment ahead: 30 m before the corner and 40 m on is 10 m past it, heading east
+        val route = NavRoute(doubleArrayOf(45.0, 9.0, 45.01, 9.0, 45.01, 9.014), emptyList(), 2200.0, 200.0)
+        val corner = route.cumulative[1]
+        val (lat, lon, bearing) = route.pointAt(corner - 30 + 40)
+        assertEquals(10.0, com.simoneluconi.betterauto.map.distanceM(45.01, 9.0, lat, lon), 0.5)
+        assertEquals(45.01, lat, 1e-6)
+        assertEquals(90.0, bearing.toDouble(), 1.0)
+        // Before the corner it heads north; past the end it stays at the end
+        assertEquals(0.0, route.pointAt(corner - 30).third.toDouble(), 1.0)
+        assertEquals(9.014, route.pointAt(1e6).second, 1e-9)
+    }
 }

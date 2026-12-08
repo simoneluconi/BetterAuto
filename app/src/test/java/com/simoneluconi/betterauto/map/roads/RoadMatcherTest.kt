@@ -77,6 +77,25 @@ class RoadMatcherTest {
         assertEquals(50, SpeedLimit(30, mph = true).shown(inMph = false))
     }
 
+    @Test
+    fun aPointAheadOnTheRoadEitherWay() {
+        // 1.1 km north, then 1.1 km east; the car 30 m before the bend
+        val bend = RoadSegment("b", null, emptyList(), "secondary", doubleArrayOf(45.0, 9.0, 45.01, 9.0, 45.01, 9.014), emptyList())
+        val northM = com.simoneluconi.betterauto.map.distanceM(45.0, 9.0, 45.01, 9.0)
+        val carLat = 45.0 + 0.01 * (northM - 30) / northM
+        // Going the way it is drawn, 50 m on is 20 m past the bend, heading east
+        val ahead = bend.ahead(carLat, 9.0, forward = true, meters = 50.0)!!
+        assertEquals(20.0, com.simoneluconi.betterauto.map.distanceM(45.01, 9.0, ahead.latitude, ahead.longitude), 0.5)
+        assertEquals(90.0, ahead.bearing, 1.0)
+        // The other way, 50 m on is further south, heading south
+        val back = bend.ahead(carLat, 9.0, forward = false, meters = 50.0)!!
+        assertEquals(80.0, com.simoneluconi.betterauto.map.distanceM(45.01, 9.0, back.latitude, back.longitude), 0.5)
+        assertEquals(180.0, back.bearing, 1.0)
+        // Not past the road's end
+        val end = bend.ahead(45.01, 9.013, forward = true, meters = 500.0)!!
+        assertEquals(9.014, end.longitude, 1e-9)
+    }
+
     private fun road(id: String, name: String, lat1: Double, lon1: Double, lat2: Double, lon2: Double, limit: Int) =
         RoadSegment(id, name, emptyList(), "secondary", doubleArrayOf(lat1, lon1, lat2, lon2), listOf(LimitRule(SpeedLimit(limit, false))))
 }

@@ -9,6 +9,8 @@ import com.simoneluconi.betterauto.R
 import com.simoneluconi.betterauto.map.MapFix
 import com.simoneluconi.betterauto.map.MapLocation
 import com.simoneluconi.betterauto.map.MapSource
+import com.simoneluconi.betterauto.car.VehicleData
+import com.simoneluconi.betterauto.car.VehicleField
 import com.simoneluconi.betterauto.map.bearingDeg
 import com.simoneluconi.betterauto.map.distanceM
 import com.simoneluconi.betterauto.map.turnDeg
@@ -122,6 +124,9 @@ object Navigation {
     private var job: Job? = null
     private var goneJob: Job? = null
     private var arrivalJob: Job? = null
+
+    /** This run of the guidance reached the destination (for the pace kept as it ends). */
+    private var arrivedThisTrip = false
     private var releaseLocation: (() -> Unit)? = null
     private var voice: NavVoice? = null
     private var appContext: Context? = null
@@ -217,6 +222,7 @@ object Navigation {
         spokenSoon = null
         spokenNow = null
         pace.reset()
+        arrivedThisTrip = false
         _planning.value = RoutePlanning.CALCULATING
         EventLog.log(if (resumed) "Navigation: trip resumed" else "Navigation: started")
         job = scope.launch {
@@ -259,6 +265,7 @@ object Navigation {
         _preview.value = null
         previewGo.value = false
         if (job == null && _state.value == null) return
+        if (job != null) keepPace()
         job?.cancel()
         job = null
         releaseLocation?.invoke()
@@ -591,7 +598,8 @@ object Navigation {
         lastIndex = progress.index
         lastAlong = progress.alongM
         val along = progress.alongM
-        pace.onRoute(route, along, now)
+        // The car's own GPS, not the phone's, an estimate or a pretend drive on the bench: what a usual pace is learnt from
+        pace.onRoute(route, along, now, carGps = fix.source == MapSource.CAR && !VehicleData.isDemo(VehicleField.Location))
         // A stop reached: off the trip, which brings a route on to the next place
         val toStop = if (places.size > 1 && route.legEnds.size > 1) progress.cumulative[route.legEnds[0]] - along else null
         if (toStop != null && toStop < ARRIVED_M) return stopReached(places)
@@ -624,20 +632,34 @@ object Navigation {
 
     /**
      * Where the map draws the car while it follows the route: on the line, heading along it, when the GPS puts it
-     * within [SNAP_M] and going its way (a fix wanders a few metres to either side of the road). Null otherwise: off
-     * the route, or no route. Looks from where the guidance last placed the car, so a later part of the route passing
-     * close by is not taken. Main thread.
+     * within [SNAP_M] and going its way (a fix wanders a few metres to either side of the road), [leadM] further on
+     * along the line (where the car will be when the map's glide to it ends). Null otherwise: off the route, or no
+     * route. Looks from where the guidance last placed the car, so a later part of the route passing close by is not
+     * taken. Main thread.
      */
-    fun snapToRoute(fix: MapFix): MapFix? {
+    fun snapToRoute(fix: MapFix, leadM: Double = 0.0): MapFix? {
         val route = _state.value?.route ?: return null
         val speed = max(fix.speedMs?.toDouble() ?: 0.0, 0.0)
         val heading = fix.bearing.takeIf { speed > HEADING_MIN_MS }
         val progress = RouteProgress.locate(route, fix.latitude, fix.longitude, lastIndex, RouteProgress.aheadAllowance(speed, 2.0), heading, lastAlong)
         if (progress.offRouteM > SNAP_M) return null
-        val (lat, lon, bearing) = progress.pointOn(route)
+        if (route !== drawnRoute) {
+            drawnRoute = route
+            drawnAlong = 0.0
+        }
+        // Never back along the line by a little: braking, the car shown ahead (the last lead) waits for the car to
+        // catch up instead of sliding back. A big step back is a new place on the route, taken as it is
+        var along = progress.alongM + leadM
+        if (along < drawnAlong && drawnAlong - along < HOLD_BACK_M) along = drawnAlong
+        drawnAlong = along
+        val (lat, lon, bearing) = route.pointAt(along)
         // Standing, the arrow keeps the way it pointed; moving, the road's way is steadier than the GPS's
         return fix.copy(latitude = lat, longitude = lon, bearing = if (speed > HEADING_MIN_MS) bearing else fix.bearing)
     }
+
+    /** Where along which route the map last drew the car ([snapToRoute]). */
+    private var drawnRoute: NavRoute? = null
+    private var drawnAlong = 0.0
 
     /** A maneuver announced: what it is and where, the same in any route that passes there. */
     internal data class SpokenManeuver(val kind: ManeuverKind, val latitude: Double, val longitude: Double) {
@@ -653,9 +675,23 @@ object Navigation {
         Trip.remove(places[0])
     }
 
+    /** The guidance of this trip ended (arrived, ended by the driver, or the car screen gone): its pace kept. */
+    private fun keepPace() {
+        val context = appContext ?: return
+        val record = pace.record(arrivedThisTrip, java.time.LocalDate.now().toString()) ?: return
+        PaceHistory.add(context, record)
+        EventLog.log(
+            "Navigation: pace kept, %.1f km in %.1f min, Valhalla's %.1f min (x%.2f), %s, car GPS %.0f%%".format(
+                java.util.Locale.ROOT, record.km, record.realMin, record.valhallaMin, record.ratio,
+                if (record.arrived) "arrived" else "not arrived", record.carGpsShare * 100,
+            ),
+        )
+    }
+
     /** Arrived: the card says so a moment, then the trip is over (also when no more positions come). */
     private fun arrive() {
         if (arrivalJob != null) return
+        arrivedThisTrip = true
         EventLog.log("Navigation: arrived")
         // How far off Valhalla's times were, to learn from later trips
         pace.summary()?.let { EventLog.log("Navigation: pace, $it") }
@@ -739,6 +775,9 @@ object Navigation {
      * car park beside it, would still be drawn on the route.
      */
     private const val SNAP_M = 10.0
+
+    /** The car drawn this much ahead along the route at most stays there rather than going back (a lead while braking). */
+    private const val HOLD_BACK_M = 30.0
 }
 
 /**

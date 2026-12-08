@@ -22,4 +22,24 @@ class SpeedZoomTest {
         // Going up the low threshold isn't enough from below
         assertEquals(0, CarMapState.speedBand(60.0, 0))
     }
+
+    @Test
+    fun aFarTurnTakesTheMapOut() {
+        assertEquals(0, CarMapState.turnBand(300.0, 0))
+        assertEquals(1, CarMapState.turnBand(1_000.0, 0))
+        assertEquals(2, CarMapState.turnBand(3_000.0, 0))
+        assertEquals(3, CarMapState.turnBand(6_000.0, 0))
+    }
+
+    @Test
+    fun aComingTurnBringsItBackOnlyWellBelow() {
+        // Out at 5 km, still out at 4.5, a step in below 4
+        assertEquals(3, CarMapState.turnBand(4_500.0, 3))
+        assertEquals(2, CarMapState.turnBand(3_900.0, 3))
+        // Close again only under 600 m
+        assertEquals(1, CarMapState.turnBand(700.0, 1))
+        assertEquals(0, CarMapState.turnBand(550.0, 1))
+        // From close, 700 m isn't far enough to go out
+        assertEquals(0, CarMapState.turnBand(700.0, 0))
+    }
 }
