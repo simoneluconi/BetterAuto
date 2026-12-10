@@ -218,8 +218,9 @@ class WirelessConnector(private val context: Context) : Closeable {
         private const val BLUETOOTH_TIMEOUT_MS = 6_000L
         private const val BLUETOOTH_ATTEMPTS = 3
         private const val BLUETOOTH_RETRY_PAUSE_MS = 1_000L
-        // Room for a head unit that waits to be asked to start (5 s) and can't at the first ask
-        private const val BOOTSTRAP_TIMEOUT_MS = 20_000L
+        // Room for a head unit that waits to be asked to start (5 s) and can't at the first ask, and for a
+        // Toyota that gave its WiFi only after 24 s, once it had dropped the session before
+        private const val BOOTSTRAP_TIMEOUT_MS = 30_000L
         private const val WIFI_TIMEOUT_MS = 30_000L
         private const val TCP_TIMEOUT_MS = 10_000
 

@@ -69,6 +69,8 @@ class AapService : Service() {
     private var wirelessSince = 0L
     /** Tries left before giving up: a dongle often drops the first session while it sets up the car. */
     private var retriesLeft = MAX_RETRIES
+    /** When the head unit first answered without being ready, in this run of tries (0 = it hasn't). */
+    private var busySince = 0L
     private var pendingRetry: Runnable? = null
     private var stoppedByUser = false
     /** The session that got through the setup (service discovery), to time out one that does not. */
@@ -169,6 +171,7 @@ class AapService : Service() {
             }
             cancelRetry()
             retriesLeft = MAX_RETRIES
+            busySince = 0L
             stoppedByUser = false
             connectWireless(address)
             return START_NOT_STICKY
@@ -281,7 +284,9 @@ class AapService : Service() {
                     val reason = e.message.orEmpty()
                     val hopeless = reason.startsWith("missing permissions") || reason == "Bluetooth is off" ||
                         reason == "this phone has no Bluetooth"
-                    if (!hopeless && session == null && scheduleRetry(address)) return@post
+                    // Bluetooth answered but no WiFi details came: the head unit is there, only not ready yet
+                    val busy = connector.step == WirelessStep.WIFI_DETAILS
+                    if (!hopeless && session == null && scheduleRetry(address, busy)) return@post
                     WirelessConnector.report(WirelessState.Failed(connector.step, e.message.orEmpty()))
                     if (session == null) stopSelf()
                 }
@@ -295,6 +300,7 @@ class AapService : Service() {
                 }
                 connecting = null
                 connectingTo = null
+                busySince = 0L
                 wirelessLink = connector
                 wirelessDevice = address
                 wirelessSince = System.nanoTime()
@@ -304,12 +310,25 @@ class AapService : Service() {
         }
     }
 
-    /** Tries the same head unit again in a moment; false when the tries are used up. */
-    private fun scheduleRetry(address: String): Boolean {
-        if (retriesLeft <= 0 || stoppedByUser) return false
-        retriesLeft--
-        val attempt = MAX_RETRIES - retriesLeft + 1
-        EventLog.log("Wireless: trying again in ${RETRY_DELAY_MS / 1000} s (attempt $attempt of ${MAX_RETRIES + 1})")
+    /**
+     * Tries the same head unit again in a moment; false when the tries are used up. A [busy] head unit
+     * (it answered on Bluetooth, but sent no WiFi details) is tried for [BUSY_RETRY_MS] without using up the
+     * tries: a Toyota closed the first session right after the car started, or found the phone again after
+     * Android killed the app, and then took over 20 s, several tries in a row, before it gave its WiFi.
+     */
+    private fun scheduleRetry(address: String, busy: Boolean = false): Boolean {
+        if (stoppedByUser) return false
+        val now = System.nanoTime()
+        if (busy && busySince == 0L) busySince = now
+        val busyLeftMs = if (busy) BUSY_RETRY_MS - (now - busySince) / 1_000_000 else 0L
+        if (busyLeftMs > 0) {
+            EventLog.log("Wireless: the head unit answers but isn't ready yet, trying again in ${RETRY_DELAY_MS / 1000} s (for ${busyLeftMs / 1000} s more)")
+        } else {
+            if (retriesLeft <= 0) return false
+            retriesLeft--
+            val attempt = MAX_RETRIES - retriesLeft + 1
+            EventLog.log("Wireless: trying again in ${RETRY_DELAY_MS / 1000} s (attempt $attempt of ${MAX_RETRIES + 1})")
+        }
         WirelessConnector.report(WirelessState.Connecting(WirelessStep.BLUETOOTH))
         val retry = Runnable {
             pendingRetry = null
@@ -540,6 +559,8 @@ class AapService : Service() {
         /** Tries after the first, and the pause between them. */
         private const val MAX_RETRIES = 3
         private const val RETRY_DELAY_MS = 3_000L
+        /** How long a head unit that answers but isn't ready yet keeps being tried. */
+        private const val BUSY_RETRY_MS = 180_000L
         /** A session that lasted this long was not a setup hiccup: its end gets fresh tries. */
         private const val STABLE_SESSION_MS = 60_000L
         /** From TCP to the head unit's service list: a few seconds normally (USB set up to the car included). */

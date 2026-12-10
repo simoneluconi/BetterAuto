@@ -6,6 +6,20 @@ version and date.
 
 ## Unreleased
 
+## 0.4.11 (2026-12-10)
+
+### English
+
+- Wireless: when the car closes the first connection right after starting (seen on a Toyota), or after Android
+  closed the app, the phone keeps trying for up to 3 minutes while the car answers but isn't ready, and waits
+  longer for its WiFi details: it gave up after 4 tries before.
+
+### Italiano
+
+- Wireless: quando l'auto chiude il primo collegamento appena accesa (visto su una Toyota), o dopo che Android ha
+  chiuso l'app, il telefono continua a riprovare fino a 3 minuti finché l'auto risponde ma non è pronta, e aspetta
+  di più i dati del suo WiFi: prima si arrendeva dopo 4 tentativi.
+
 ## 0.4.10 (2026-12-08)
 
 ### English
