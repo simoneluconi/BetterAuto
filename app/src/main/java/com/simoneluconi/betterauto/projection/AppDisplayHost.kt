@@ -69,9 +69,17 @@ class AppDisplayHost(context: Context) {
             val flags = displayFlag("VIRTUAL_DISPLAY_FLAG_TRUSTED", 1 shl 10) or DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY
             val makeDisplay = newDevice.javaClass
                 .getMethod("createVirtualDisplay", VirtualDisplayConfig::class.java, Executor::class.java, VirtualDisplay.Callback::class.java)
-            fun displayWith(flags: Int): VirtualDisplay? = makeDisplay.invoke(
-                newDevice, VirtualDisplayConfig.Builder(DISPLAY_NAME, width, height, densityDpi).setSurface(surface).setFlags(flags).build(), null, null,
-            ) as VirtualDisplay?
+            var fills = false
+            fun displayWith(flags: Int): VirtualDisplay? {
+                val config = VirtualDisplayConfig.Builder(DISPLAY_NAME, width, height, densityDpi).setSurface(surface).setFlags(flags)
+                // Apps take the display's own shape, whatever orientation they lock themselves to: a portrait-only app
+                // showed as a narrow column with bars on a landscape car screen. Android 16+ (hidden, trusted displays
+                // only); per display, so the phone's own screen is untouched
+                fills = runCatching {
+                    config.javaClass.getMethod("setIgnoreActivitySizeRestrictions", Boolean::class.javaPrimitiveType).invoke(config, true)
+                }.isSuccess
+                return makeDisplay.invoke(newDevice, config.build(), null, null) as VirtualDisplay?
+            }
             var public = true
             val newDisplay = runCatching { displayWith(flags or DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC) }.getOrNull()
                 ?: displayWith(flags).also { public = false }
@@ -84,7 +92,8 @@ class AppDisplayHost(context: Context) {
             dpad = inputDevice(newDevice, "VirtualDpadConfig", "createVirtualDpad", id, "BetterAuto knob")
             touchscreen = touchscreen(newDevice, id, width, height)
             val ime = keyboardHere(newDevice, id)
-            status = "app display $id: ${width}x$height at $densityDpi dpi, ${if (public) "public" else "private"}, keyboard $ime"
+            status = "app display $id: ${width}x$height at $densityDpi dpi, ${if (public) "public" else "private"}, keyboard $ime, " +
+                if (fills) "apps fill it" else "apps keep their own orientation"
             id
         } catch (e: Throwable) {
             release()

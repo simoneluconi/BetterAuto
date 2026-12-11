@@ -6,6 +6,19 @@ version and date.
 
 ## Unreleased
 
+## 0.4.14 (2026-12-11)
+
+### English
+
+- Phone apps in the car on Android 16 and later take the shape of the car screen: apps locked to portrait (WhatsApp,
+  Crunchyroll) filled only a narrow column with bars on a landscape screen. The phone's own screen is untouched.
+
+### Italiano
+
+- Le app del telefono in auto, da Android 16 in poi, prendono la forma dello schermo dell'auto: le app bloccate in
+  verticale (WhatsApp, Crunchyroll) occupavano solo una colonna stretta con le bande su uno schermo orizzontale.
+  Lo schermo del telefono non cambia.
+
 ## 0.4.13 (2026-12-11)
 
 ### English
