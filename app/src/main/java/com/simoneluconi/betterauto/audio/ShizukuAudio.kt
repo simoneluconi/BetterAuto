@@ -152,6 +152,10 @@ object ShizukuAudio {
     fun wifiRefusals(context: Context): String? =
         if (state(context) == State.READY) withService(context) { it.wifiRefusals() } else null
 
+    /** Turns the phone's WiFi on (see [IAudioRouter.enableWifi]); what the command said, null without Shizuku. */
+    fun enableWifi(context: Context): String? =
+        if (state(context) == State.READY) withService(context) { it.enableWifi() } else null
+
     /** The phone's real Bluetooth address through the shell service; null without Shizuku. */
     fun bluetoothAddress(context: Context): String? =
         if (state(context) == State.READY) withService(context) { it.bluetoothAddress() } else null

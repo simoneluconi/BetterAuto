@@ -275,6 +275,7 @@ private fun StatusLine(status: WirelessState) {
 }
 
 private fun stepLabel(step: WirelessStep) = when (step) {
+    WirelessStep.WIFI_ON -> R.string.wireless_step_wifi_on
     WirelessStep.BLUETOOTH -> R.string.wireless_step_bluetooth
     WirelessStep.WIFI_DETAILS -> R.string.wireless_step_wifi_details
     WirelessStep.WIFI_JOIN -> R.string.wireless_step_wifi_join
@@ -282,6 +283,7 @@ private fun stepLabel(step: WirelessStep) = when (step) {
 }
 
 private fun failureLabel(step: WirelessStep) = when (step) {
+    WirelessStep.WIFI_ON -> R.string.wireless_failed_wifi_on
     WirelessStep.BLUETOOTH -> R.string.wireless_failed_bluetooth
     WirelessStep.WIFI_DETAILS -> R.string.wireless_failed_wifi_details
     WirelessStep.WIFI_JOIN -> R.string.wireless_failed_wifi_join

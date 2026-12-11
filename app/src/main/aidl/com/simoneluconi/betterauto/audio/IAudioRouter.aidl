@@ -83,7 +83,8 @@ interface IAudioRouter {
     void updateAppDisplay(int width, int height, int densityDpi, in Surface surface) = 18;
     /**
      * Lets the app manage ongoing calls (the MANAGE_ONGOING_CALLS app op), so Android binds its in-call service and
-     * the car sees the calls. Only for the app itself. Returns what the command said.
+     * the car sees the calls. Only for the app itself, set for its package and its uid. Returns what the commands
+     * said and the mode Android reports afterwards.
      */
     String allowOngoingCalls() = 19;
 
@@ -92,6 +93,12 @@ interface IAudioRouter {
      * requests themselves left out and MAC addresses masked, for the wireless log. Empty if there are none.
      */
     String wifiRefusals() = 20;
+
+    /**
+     * Turns the phone's WiFi on (Android refuses to join a head unit's network while it is off, and an app can't
+     * turn it on since Android 10). Returns what the command said.
+     */
+    String enableWifi() = 21;
 
     /**
      * Stops every route and ends the process. Called by Shizuku when the app unbinds for good (fixed transaction

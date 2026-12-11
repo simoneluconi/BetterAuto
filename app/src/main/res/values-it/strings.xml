@@ -237,11 +237,13 @@
     <string name="wireless_dual_hint">Mentre è collegato all\'auto, il telefono resta anche sulla tua WiFi invece di lasciarla.</string>
     <string name="wireless_dual_needs_shizuku">Richiede Shizuku</string>
     <string name="wireless_show_all">Mostra tutti i dispositivi abbinati (altri %1$d)</string>
+    <string name="wireless_step_wifi_on">Accensione del WiFi del telefono…</string>
     <string name="wireless_step_bluetooth">Collegamento via Bluetooth…</string>
     <string name="wireless_step_wifi_details">Ricezione dei dati del WiFi…</string>
     <string name="wireless_step_wifi_join">Connessione al suo WiFi…</string>
     <string name="wireless_step_tcp">Avvio di Android Auto…</string>
     <string name="wireless_connected">Collegato</string>
+    <string name="wireless_failed_wifi_on">Il WiFi del telefono è spento: accendilo (non serve collegarsi a una rete, l\'auto ha la sua) e riprova.</string>
     <string name="wireless_failed_bluetooth">Non ha risposto via Bluetooth. Controlla che sia acceso e vicino al telefono.</string>
     <string name="wireless_failed_wifi_details">Si è collegato via Bluetooth ma ha chiuso senza mandare i dati del suo WiFi: forse è ancora occupato dal tentativo precedente. Riprova tra qualche secondo.</string>
     <string name="wireless_failed_wifi_join">Non è stato possibile collegarsi al suo WiFi.</string>

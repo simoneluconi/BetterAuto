@@ -93,6 +93,8 @@ import kotlin.concurrent.thread
  *                            phone app's picture), layout: to find where a stale picture lives
  *   ... --es uiSize larger   "Size on the car screen": smaller, auto, larger or largest;
  *   ... --es wifiJoin "ssid,password,WPA2_WPA3_PERSONAL"  the wireless WiFi join alone (WifiJoin), result in the log
+ *   ... --es wireless AA:BB:CC:DD:EE:FF  a wireless connection to that Bluetooth device, as the phone page starts it
+ *   ... --ez allowCalls true  ask Shizuku again to let us manage ongoing calls, what it said in the log
  *   ... --es units imperial  distances and pressures: metric, imperial or auto;
  *                            --es temperature fahrenheit: celsius, fahrenheit or auto;
  *                            --es formats uk: dates and numbers as in italy, us, uk or auto
@@ -268,6 +270,17 @@ class DebugInputReceiver : BroadcastReceiver() {
                     join.release()
                 }
             }
+        }
+        intent.getStringExtra("wireless")?.let { address ->
+            runCatching {
+                context.startForegroundService(
+                    Intent(context, AapService::class.java).setAction(AapService.ACTION_CONNECT_WIRELESS)
+                        .putExtra(AapService.EXTRA_DEVICE, address)
+                )
+            }.onFailure { EventLog.log("Wireless connect: cannot start the service ($it); open the app first") }
+        }
+        if (intent.getBooleanExtra("allowCalls", false)) thread(name = "debug-calls") {
+            EventLog.log("Debug: ongoing calls through Shizuku: ${ShizukuAudio.allowOngoingCalls(context)}")
         }
         intent.getStringExtra("uiSize")?.let { name ->
             UiSize.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }

@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** The steps of a wireless connection, in order. */
-enum class WirelessStep { BLUETOOTH, WIFI_DETAILS, WIFI_JOIN, TCP }
+enum class WirelessStep { WIFI_ON, BLUETOOTH, WIFI_DETAILS, WIFI_JOIN, TCP }
 
 /** Where the wireless connection is, for the phone app. */
 sealed interface WirelessState {
@@ -78,6 +78,7 @@ class WirelessConnector(private val context: Context) : Closeable {
         if (!adapter.isEnabled) throw IOException("Bluetooth is off")
         val device: BluetoothDevice = adapter.getRemoteDevice(address)
         val name = runCatching { device.name }.getOrNull() ?: address
+        if (ensureWifiOn()) enter(WirelessStep.BLUETOOTH)
 
         val socket = connectBluetooth(device, name)
         check()
@@ -125,6 +126,26 @@ class WirelessConnector(private val context: Context) : Closeable {
         }
         bluetooth = socket
         return transport
+    }
+
+    /**
+     * Android refuses at once to join any network while the phone's WiFi is off (a Samsung with it off tried for
+     * minutes: "Request with wifi network specifier when wifi is off"). Turned on through Shizuku, as Android Auto
+     * turns it on itself; without Shizuku it stops with [WIFI_OFF]. True when it had to turn it on.
+     */
+    private fun ensureWifiOn(): Boolean {
+        val manager = context.applicationContext.getSystemService(WifiManager::class.java) ?: return false
+        if (manager.isWifiEnabled) return false
+        enter(WirelessStep.WIFI_ON)
+        val result = ShizukuAudio.enableWifi(context) ?: throw IOException(WIFI_OFF)
+        val until = System.nanoTime() + WIFI_ON_TIMEOUT_MS * 1_000_000
+        while (!manager.isWifiEnabled && System.nanoTime() < until) {
+            Thread.sleep(200)
+            check()
+        }
+        if (!manager.isWifiEnabled) throw IOException("$WIFI_OFF, and turning it on through Shizuku didn't work ($result)")
+        EventLog.log("Wireless: the phone's WiFi was off, turned on through Shizuku")
+        return true
     }
 
     /**
@@ -222,6 +243,10 @@ class WirelessConnector(private val context: Context) : Closeable {
         // Toyota that gave its WiFi only after 24 s, once it had dropped the session before
         private const val BOOTSTRAP_TIMEOUT_MS = 30_000L
         private const val WIFI_TIMEOUT_MS = 30_000L
+        private const val WIFI_ON_TIMEOUT_MS = 8_000L
+
+        /** The reason a connection stops when the phone's WiFi is off and can't be turned on: waiting won't help. */
+        const val WIFI_OFF = "the phone's WiFi is off"
         private const val TCP_TIMEOUT_MS = 10_000
 
         private val _status = MutableStateFlow<WirelessState>(WirelessState.Idle)

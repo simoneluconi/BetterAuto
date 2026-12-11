@@ -239,8 +239,21 @@ class AudioRouterService(private val context: Context) : IAudioRouter.Stub() {
 
     /** Our own app only: Android then binds its in-call service for every call (see CallAccess). */
     override fun allowOngoingCalls(): String = runCatching {
-        val (exit, output) = shell("appops", "set", context.packageName, "MANAGE_ONGOING_CALLS", "allow")
-        "exit $exit${if (output.isNotEmpty()) ", $output" else ""}"
+        val name = context.packageName
+        val (exit, output) = shell("appops", "set", name, "MANAGE_ONGOING_CALLS", "allow")
+        // A uid mode wins over the package's: a Xiaomi still said "not allowed" after the package's was set
+        val (uidExit, uidOutput) = shell("appops", "set", "--uid", name, "MANAGE_ONGOING_CALLS", "allow")
+        val now = shell("appops", "get", name, "MANAGE_ONGOING_CALLS").second.lines().joinToString("; ") { it.trim() }
+        "exit $exit${if (output.isNotEmpty()) ", $output" else ""}, uid exit $uidExit" +
+            "${if (uidOutput.isNotEmpty()) ", $uidOutput" else ""}, now: ${now.take(200)}"
+    }.getOrElse { "failed: $it" }
+
+    override fun enableWifi(): String = runCatching {
+        val (exit, output) = shell("cmd", "wifi", "set-wifi-enabled", "enabled")
+        if (exit == 0) return@runCatching "exit 0${if (output.isNotEmpty()) ", $output" else ""}"
+        // Older Android has no "cmd wifi" for it
+        val (svcExit, svcOutput) = shell("svc", "wifi", "enable")
+        "cmd exit $exit, svc exit $svcExit${if (svcOutput.isNotEmpty()) ", $svcOutput" else ""}"
     }.getOrElse { "failed: $it" }
 
     override fun wifiRefusals(): String = runCatching {

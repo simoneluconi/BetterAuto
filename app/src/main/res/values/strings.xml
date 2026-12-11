@@ -240,11 +240,13 @@
     <string name="wireless_dual_hint">While connected to the car, the phone also stays on your own WiFi instead of leaving it.</string>
     <string name="wireless_dual_needs_shizuku">Needs Shizuku</string>
     <string name="wireless_show_all">Show all paired devices (%1$d more)</string>
+    <string name="wireless_step_wifi_on">Turning on the phone\'s WiFi…</string>
     <string name="wireless_step_bluetooth">Connecting over Bluetooth…</string>
     <string name="wireless_step_wifi_details">Getting the WiFi details…</string>
     <string name="wireless_step_wifi_join">Joining its WiFi…</string>
     <string name="wireless_step_tcp">Starting Android Auto…</string>
     <string name="wireless_connected">Connected</string>
+    <string name="wireless_failed_wifi_on">The phone\'s WiFi is off: turn it on (no network needed, the car brings its own) and try again.</string>
     <string name="wireless_failed_bluetooth">It didn\'t answer over Bluetooth. Check that it is on and near the phone.</string>
     <string name="wireless_failed_wifi_details">It connected over Bluetooth but closed without sending its WiFi details: it may still be busy with the previous try. Try again in a few seconds.</string>
     <string name="wireless_failed_wifi_join">Couldn\'t join its WiFi.</string>

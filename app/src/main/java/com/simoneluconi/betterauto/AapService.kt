@@ -283,7 +283,7 @@ class AapService : Service() {
                     // Missing permissions or Bluetooth off will not change by waiting
                     val reason = e.message.orEmpty()
                     val hopeless = reason.startsWith("missing permissions") || reason == "Bluetooth is off" ||
-                        reason == "this phone has no Bluetooth"
+                        reason == "this phone has no Bluetooth" || reason.startsWith(WirelessConnector.WIFI_OFF)
                     // Bluetooth answered but no WiFi details came: the head unit is there, only not ready yet
                     val busy = connector.step == WirelessStep.WIFI_DETAILS
                     if (!hopeless && session == null && scheduleRetry(address, busy)) return@post

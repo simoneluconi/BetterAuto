@@ -6,6 +6,24 @@ version and date.
 
 ## Unreleased
 
+## 0.4.12 (2026-12-11)
+
+### English
+
+- Wireless: the phone's WiFi switched off stopped every connection (Android refuses to join the car's network then).
+  With Shizuku BetterAuto turns it on by itself; without it, the phone page says to turn it on, instead of
+  trying again in vain.
+- Calls: the permission that lets Android show BetterAuto the calls is now set in a second way too, for phones
+  (a Xiaomi) where the first one didn't take; the log says what Android reports afterwards.
+
+### Italiano
+
+- Wireless: con il WiFi del telefono spento ogni collegamento falliva (Android rifiuta allora di unirsi alla rete
+  dell'auto). Con Shizuku BetterAuto lo accende da solo; senza, la pagina sul telefono dice di accenderlo, invece
+  di riprovare a vuoto.
+- Chiamate: il permesso che fa vedere le chiamate a BetterAuto ora viene dato anche in un secondo modo, per i
+  telefoni (uno Xiaomi) dove il primo non bastava; il log dice cosa risulta ad Android subito dopo.
+
 ## 0.4.11 (2026-12-10)
 
 ### English
