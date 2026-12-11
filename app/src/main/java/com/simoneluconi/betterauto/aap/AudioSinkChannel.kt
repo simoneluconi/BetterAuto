@@ -135,6 +135,8 @@ class AudioSinkChannel(
                     }
                 }
             }
+            // The car ran out of sound to play (a Dacia said so right before it reset two sessions)
+            MediaMessageId.MEDIA_MESSAGE_AUDIO_UNDERFLOW_NOTIFICATION_VALUE -> EventLog.log("$label: the car ran out of sound to play")
             else -> EventLog.log("$label: unhandled message ${msg.id} (${msg.payload.size} bytes)")
         }
     }

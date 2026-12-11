@@ -32,9 +32,10 @@ import java.util.concurrent.Executor
  * them. Arrows and touches reach the app through the device's own d-pad and touchscreen, other keys are injected on
  * the display (no virtual keyboard: the phone's on-screen one shows there, see [key]).
  *
- * A device needs a companion association of the caller's package with an app-streaming profile: the shell user
- * makes one for itself the first time (`cmd companiondevice associate`), and the device is asked for under the
- * shell package's name, which is how the system looks the association up.
+ * A device needs a companion association of the caller's package (with an app-streaming profile where the command
+ * takes one; Android 14's makes it without, and doesn't ask for it): the shell user makes one for itself the first
+ * time (`cmd companiondevice associate`), and the device is asked for under the shell package's name, which is how
+ * the system looks the association up.
  */
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 class AppDisplayHost(context: Context) {
@@ -273,9 +274,22 @@ class AppDisplayHost(context: Context) {
      */
     private fun watchActivities(device: Any) {
         val type = Class.forName("android.companion.virtual.VirtualDeviceManager\$ActivityListener")
+        // Android 14 doesn't tell about protected windows: it refuses those apps on the display and shows its own
+        // "can't be shown" screen there instead, which is reported as the app in front. Told as a protected window
+        var blocked = false
         val proxy = Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { self, method, args ->
             when (method.name) {
-                "onTopActivityChanged" -> (args?.getOrNull(1) as? ComponentName)?.let { tell { onTopApp(it.packageName) } }
+                "onTopActivityChanged" -> (args?.getOrNull(1) as? ComponentName)?.let { top ->
+                    if (top.className.endsWith(BLOCKED_ACTIVITY)) {
+                        blocked = true
+                        status = "an app refused on the display (it protects its screen)"
+                        tell { onSecureWindow(true) }
+                    } else {
+                        if (blocked) tell { onSecureWindow(false) }
+                        blocked = false
+                        tell { onTopApp(top.packageName) }
+                    }
+                }
                 "onDisplayEmpty" -> tell { onEmpty() }
                 "onSecureWindowShown" -> tell { onSecureWindow(true) }
                 "onSecureWindowHidden" -> tell { onSecureWindow(false) }
@@ -309,11 +323,18 @@ class AppDisplayHost(context: Context) {
         return appStreaming() ?: error("no association made (exit $exit${if (output.isNotEmpty()) ", $output" else ""})")
     }
 
-    private fun appStreaming(): Int? =
-        (manager(shell, CompanionDeviceManager::class.java.name, "companiondevice", "android.companion.ICompanionDeviceManager") as CompanionDeviceManager)
+    /**
+     * The shell's association: the app-streaming one, else ours by its address. Android 14's `associate` command
+     * reads no profile and makes it without one; the virtual device asks only that the association be the caller's.
+     */
+    private fun appStreaming(): Int? {
+        val mine = (manager(shell, CompanionDeviceManager::class.java.name, "companiondevice", "android.companion.ICompanionDeviceManager") as CompanionDeviceManager)
             .myAssociations
-            .firstOrNull { it.deviceProfile == APP_STREAMING && !it.isSelfManaged }
+            .filter { !it.isSelfManaged }
+        return (mine.firstOrNull { it.deviceProfile == APP_STREAMING }
+            ?: mine.firstOrNull { it.deviceMacAddress?.toString().equals(ASSOCIATION_ADDRESS, ignoreCase = true) })
             ?.id
+    }
 
     private fun touchscreen(device: Any, displayId: Int, width: Int, height: Int): Any =
         inputDevice(device, "VirtualTouchscreenConfig", "createVirtualTouchscreen", displayId, "BetterAuto touch", width, height)
@@ -375,6 +396,8 @@ class AppDisplayHost(context: Context) {
         const val ASSOCIATION_CHECK_MS = 200L
         const val DEVICE_NAME = "BetterAuto"
         const val DISPLAY_NAME = "BetterAuto apps"
+        /** Android 14's screen in place of an activity a virtual device's display refuses (com.android.internal.app). */
+        const val BLOCKED_ACTIVITY = ".BlockedAppStreamingActivity"
 
         /** VirtualDeviceParams.LOCK_STATE_ALWAYS_UNLOCKED (system API). */
         const val LOCK_STATE_ALWAYS_UNLOCKED = 1

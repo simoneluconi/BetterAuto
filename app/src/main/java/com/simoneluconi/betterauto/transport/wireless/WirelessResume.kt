@@ -32,6 +32,9 @@ object WirelessResume {
 
     fun ended(context: Context) = context.wirelessPrefs().edit { remove(KEY_DEVICE) }
 
+    /** A wireless session was running when the app last stopped (read before [afterStart], which forgets it). */
+    fun wasRunning(context: Context): Boolean = context.wirelessPrefs().getString(KEY_DEVICE, null) != null
+
     /**
      * At the app's start, with how the last run ended (null when Android doesn't say): connects again if
      * that run was killed during a wireless session a moment ago and auto-connect is on for the car.

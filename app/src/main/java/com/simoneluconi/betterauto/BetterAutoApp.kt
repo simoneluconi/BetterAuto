@@ -31,11 +31,13 @@ class BetterAutoApp : Application() {
             val exit = getSystemService(ActivityManager::class.java)
                 .getHistoricalProcessExitReasons(packageName, 0, 1).firstOrNull()
                 ?.takeIf { it.timestamp > prefs.getLong(KEY_LAST_EXIT, 0) }
+            val inSession = WirelessResume.wasRunning(this)
             WirelessResume.afterStart(this, exit)
             if (exit == null) return
             prefs.edit { putLong(KEY_LAST_EXIT, exit.timestamp) }
-            // The user closing the app, or an update, says nothing about a problem
-            if (exit.reason in Quiet) return
+            // The user closing the app, or an update, says nothing about a problem; but in the middle of a session it
+            // is what cut it (a Dacia's first session ended in silence: was it the tester, or the phone?)
+            if (exit.reason in Quiet && !inSession) return
             // How much it held when it was killed: whether the app was big, or the phone short of memory
             val memory = if (exit.pss > 0) ", memory ${exit.pss / 1024} MB (resident ${exit.rss / 1024} MB)" else ""
             EventLog.log(
@@ -59,6 +61,10 @@ class BetterAutoApp : Application() {
         ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "a permission changed"
         ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "failed to start"
         ApplicationExitInfo.REASON_EXIT_SELF -> "it exited by itself"
+        ApplicationExitInfo.REASON_USER_REQUESTED -> "stopped by the user (closed or force-stopped)"
+        ApplicationExitInfo.REASON_USER_STOPPED -> "stopped by the user"
+        ApplicationExitInfo.REASON_PACKAGE_UPDATED -> "updated"
+        ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE -> "the app's state changed (disabled or its data cleared)"
         else -> "reason $reason"
     }
 

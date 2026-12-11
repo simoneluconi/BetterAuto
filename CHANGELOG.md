@@ -6,6 +6,26 @@ version and date.
 
 ## Unreleased
 
+## 0.4.13 (2026-12-11)
+
+### English
+
+- Phone apps in the car now open on Android 14 too: they never did there ("no association made").
+  On Android 14, apps that protect their screen (films, banking) show BetterAuto's "can't be shown in the car"
+  page instead of Android's own.
+- Wireless with cars on Google's receiver library (a 2025 Dacia): the car's layout request is now answered.
+  Left unanswered, it may be why sessions ended after about a minute.
+- The log says when the app was closed or stopped in the middle of a session, which it kept quiet about before.
+
+### Italiano
+
+- Le app del telefono in auto ora si aprono anche con Android 14: lì non partivano mai ("no association made").
+  Su Android 14 le app che proteggono lo schermo (film, banca) mostrano la pagina di BetterAuto "non può essere
+  mostrata in auto" invece di quella di Android.
+- Wireless con le auto sulla libreria di Google (una Dacia del 2025): ora si risponde alla richiesta di layout
+  dell'auto. Senza risposta, potrebbe essere il motivo per cui le sessioni finivano dopo circa un minuto.
+- Il log dice quando l'app è stata chiusa o fermata nel mezzo di una sessione, cosa che prima taceva.
+
 ## 0.4.12 (2026-12-11)
 
 ### English

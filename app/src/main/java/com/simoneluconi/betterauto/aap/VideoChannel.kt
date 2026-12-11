@@ -1,6 +1,9 @@
 package com.simoneluconi.betterauto.aap
 
+import aap_protobuf.service.control.message.UpdateUiConfigReplyOuterClass.UpdateUiConfigReply
+import aap_protobuf.service.control.message.UpdateUiConfigRequestOuterClass.UpdateUiConfigRequest
 import aap_protobuf.service.media.shared.message.ConfigOuterClass.Config
+import aap_protobuf.service.media.shared.message.InsetsOuterClass.Insets
 import aap_protobuf.service.media.shared.message.MediaCodecTypeOuterClass.MediaCodecType
 import aap_protobuf.service.media.shared.message.SetupOuterClass.Setup
 import aap_protobuf.service.media.shared.message.StartOuterClass.Start
@@ -100,8 +103,25 @@ class VideoChannel(
             MediaMessageId.MEDIA_MESSAGE_VIDEO_FOCUS_NOTIFICATION_VALUE ->
                 onFocus(VideoFocusNotification.parseFrom(msg.payload))
             MediaMessageId.MEDIA_MESSAGE_ACK_VALUE -> window.release(ackedMessages(msg.payload))
+            MediaMessageId.MEDIA_MESSAGE_UPDATE_UI_CONFIG_REQUEST_VALUE -> onUiConfig(UpdateUiConfigRequest.parseFrom(msg.payload))
             else -> EventLog.log("Video: unhandled message ${msg.id} (${msg.payload.size} bytes)")
         }
+    }
+
+    /**
+     * The car's own layout for the picture (margins, insets, light or dark), sent once the stream is set up by head
+     * units on Google's receiver library (a 2025 Dacia), which expects the phone's answer with the layout it took
+     * (left unanswered, its sessions ended after about 75 s: maybe the cause). The one the video configuration gave
+     * is already in use, so the answer is the same layout back.
+     */
+    private fun onUiConfig(request: UpdateUiConfigRequest) {
+        val ui = request.uiConfig
+        fun Insets.text() = "$top/$bottom/$left/$right"
+        EventLog.log(
+            "Video: the car's layout: margins ${ui.margins.text()}, content insets ${ui.contentInsets.text()}, " +
+                "stable ${ui.stableContentInsets.text()}, theme ${ui.uiTheme.name.removePrefix("UI_THEME_").lowercase()} (top/bottom/left/right)"
+        )
+        send(MediaMessageId.MEDIA_MESSAGE_UPDATE_UI_CONFIG_REPLY_VALUE, UpdateUiConfigReply.newBuilder().setUiConfig(ui).build())
     }
 
     private fun onConfig(response: Config) {
