@@ -12,12 +12,16 @@ version and date.
 
 - Phone apps in the car on Android 16 and later take the shape of the car screen: apps locked to portrait (WhatsApp,
   Crunchyroll) filled only a narrow column with bars on a landscape screen. The phone's own screen is untouched.
+- Phone apps on Android 14: 0.4.13 got past the first error, then Android refused the app display ("does not belong
+  to calling uid"). Fixed.
 
 ### Italiano
 
 - Le app del telefono in auto, da Android 16 in poi, prendono la forma dello schermo dell'auto: le app bloccate in
   verticale (WhatsApp, Crunchyroll) occupavano solo una colonna stretta con le bande su uno schermo orizzontale.
   Lo schermo del telefono non cambia.
+- App del telefono su Android 14: la 0.4.13 superava il primo errore, poi Android rifiutava lo schermo delle app
+  ("does not belong to calling uid"). Corretto.
 
 ## 0.4.13 (2026-12-11)
 

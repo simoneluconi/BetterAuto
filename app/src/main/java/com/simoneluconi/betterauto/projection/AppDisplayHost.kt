@@ -433,6 +433,10 @@ class AppDisplayHost(context: Context) {
         fun shellIdentity(context: Context): Context = object : ContextWrapper(context) {
             override fun getOpPackageName() = SHELL_PACKAGE
 
+            // Android 14's virtual device client sends the application context's package name, which the system
+            // checks against the calling uid (the shell): ours there was refused ("does not belong to calling uid")
+            override fun getPackageName() = SHELL_PACKAGE
+
             // The virtual device's client takes its identity from the application context
             override fun getApplicationContext(): Context = this
 
