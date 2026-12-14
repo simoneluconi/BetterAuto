@@ -23,6 +23,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -87,6 +88,27 @@ object CarAudio {
             NowPlaying.release()
             PhoneSpeakerMute.release(appContext)
         }
+        watchChoices()
+    }
+
+    private var choicesWatch: Job? = null
+
+    /**
+     * The apps and kinds of sound that go to the car are fixed when the route starts: a change of the phone
+     * apps or of the unknown-type setting during a session starts it again, or it counted from the next one.
+     */
+    private fun watchChoices() {
+        if (choicesWatch != null) return
+        val settings = LauncherSettings.get(appContext)
+        choicesWatch = scope.launch {
+            merge(settings.phoneApps, settings.unknownAudio).drop(2).collect {
+                synchronized(this@CarAudio) {
+                    if (sink == null) return@collect
+                    EventLog.log("Car audio: the apps or sounds for the car changed, routing again")
+                    restart()
+                }
+            }
+        }
     }
 
     /** The kinds of sound that go to the car: music, and per setting apps that don't say. */
@@ -99,11 +121,12 @@ object CarAudio {
      * Only the music apps go to the car when Shizuku moves the audio: the players BetterAuto lists (they
      * offer a media browser) and the one playing now. Videos in a social app, for instance, keep playing
      * on the phone. Also BetterAuto itself (the voice chimes) and the speech engines, which speak the voice
-     * replies in their own process: left out, both were heard from the phone.
+     * replies in their own process: left out, both were heard from the phone. And the phone apps chosen
+     * to open in the car: a video player without a media session (Crunchyroll) was heard from the phone.
      */
     private fun musicApps(): IntArray {
         val packages = (MediaApps.installed(appContext) + listOfNotNull(NowPlaying.track.value?.packageName) +
-            speechEngines()).distinct()
+            speechEngines() + LauncherSettings.get(appContext).phoneApps.value).distinct()
         return (packages.mapNotNull { runCatching { appContext.packageManager.getApplicationInfo(it, 0).uid }.getOrNull() } +
             Process.myUid()).distinct().toIntArray()
     }

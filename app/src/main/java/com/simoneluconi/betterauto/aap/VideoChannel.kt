@@ -45,6 +45,11 @@ class VideoChannel(
     channelId: Int,
     private val configs: List<VideoConfiguration>,
     private val projection: Projection,
+    /**
+     * Ends the connection, where a new one follows by itself (wireless): the way out when even rebuilding the
+     * screen gives no picture. Null over a cable, where the screen is rebuilt again later instead.
+     */
+    private val endSession: (() -> Unit)? = null,
 ) : ServiceChannel(session, channelId) {
     override val name = "video"
 
@@ -284,17 +289,35 @@ class VideoChannel(
             projection.redraw()
             return
         }
-        if ((now - redrawAskedAt) / 1_000_000 < REDRAW_WAIT_MS || restarts > MAX_RESTARTS) return
+        if ((now - redrawAskedAt) / 1_000_000 < REDRAW_WAIT_MS) return
+        if (restarts > MAX_RESTARTS) {
+            // Over a cable there is no new session to ask for: a rebuild now and then, in case the cause went away
+            if ((now - gaveUpAt) / 1_000_000 < RETRY_AFTER_GIVING_UP_MS) return
+            restarts = MAX_RESTARTS - 1
+            EventLog.log("Video: still no frames, trying again (${projection.describe()})")
+        }
         redrawAskedAt = 0L
         if (restarts == MAX_RESTARTS) {
             restarts++
-            EventLog.log("Video: still no frames after $MAX_RESTARTS restarts, giving up")
+            gaveUpAt = now
+            val end = endSession
+            if (end != null) {
+                // A frozen picture the driver can't leave is worse than a new connection, made by itself in seconds
+                EventLog.log("Video: still no frames after $MAX_RESTARTS restarts, ending the session to connect again (${projection.describe()})")
+                // Not on this thread: closing the session stops this channel, which waits for the watchdog
+                Thread(end, "video-end-session").start()
+            } else {
+                EventLog.log("Video: still no frames after $MAX_RESTARTS restarts, trying again in ${RETRY_AFTER_GIVING_UP_MS / 1000} s (${projection.describe()})")
+            }
             return
         }
         restarts++
-        EventLog.log("Video: no frames from the encoder for $silentMs ms, not even after a redraw, rebuilding the car screen ($restarts/$MAX_RESTARTS)")
+        EventLog.log("Video: no frames from the encoder for $silentMs ms, not even after a redraw, rebuilding the car screen ($restarts/$MAX_RESTARTS; ${projection.describe()})")
         restartStreaming()
     }
+
+    /** When the watchdog last gave up rebuilding (nanoTime). */
+    private var gaveUpAt = 0L
 
     /** New encoder, virtual display and launcher; the car gets fresh SPS/PPS and a keyframe. */
     @Synchronized
@@ -366,6 +389,8 @@ class VideoChannel(
         /** After a redraw a live pipeline answers within a frame or two. */
         private const val REDRAW_WAIT_MS = 1500L
         private const val MAX_RESTARTS = 3
+        /** Without a session to end (a cable), how long after giving up the screen is rebuilt again. */
+        private const val RETRY_AFTER_GIVING_UP_MS = 30_000L
 
         /** How long the car may take to give the screen by itself before it is asked. */
         private const val FOCUS_WAIT_MS = 1500L

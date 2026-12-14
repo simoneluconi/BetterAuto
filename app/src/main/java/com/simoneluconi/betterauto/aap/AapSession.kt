@@ -271,7 +271,11 @@ class AapSession(
             service.mediaSinkService.videoConfigsList.forEachIndexed { i, cfg ->
                 EventLog.log("    video config $i: ${cfg.describe()}")
             }
-            VideoChannel(this, service.id, service.mediaSinkService.videoConfigsList, projection)
+            // Wireless (a bootstrap id): a session ended by the phone is connected again by itself
+            VideoChannel(
+                this, service.id, service.mediaSinkService.videoConfigsList, projection,
+                endSession = if (phoneId != null) ::close else null,
+            )
         }
         // Music, and navigation prompts on their own stream so the car lowers the rest under them
         service.hasMediaSinkService() &&

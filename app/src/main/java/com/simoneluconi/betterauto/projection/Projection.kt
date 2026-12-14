@@ -3,12 +3,15 @@ package com.simoneluconi.betterauto.projection
 import aap_protobuf.service.inputsource.message.PointerActionOuterClass.PointerAction
 import aap_protobuf.service.inputsource.message.TouchEventOuterClass.TouchEvent
 import aap_protobuf.service.media.sink.message.KeyCodeOuterClass.KeyCode
+import android.app.KeyguardManager
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
+import android.view.Display
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -65,7 +68,11 @@ class Projection(val context: Context) {
             val display = context.getSystemService(DisplayManager::class.java)
                 .createVirtualDisplay("BetterAuto", width, height, densityDpi, surface, 0)
             virtualDisplay = display
-            presentation = LauncherPresentation(context, display.display).also { it.show() }
+            presentation = LauncherPresentation(context, display.display).also {
+                it.show()
+                lastDrawAt = 0L
+                it.window?.decorView?.viewTreeObserver?.addOnDrawListener { lastDrawAt = SystemClock.uptimeMillis() }
+            }
             LauncherSettings.get(context).onSessionStart()
             NowPlaying.acquire(context) // released by stop(), which checks for a presentation
             CarNotifications.acquire(context)
@@ -79,6 +86,31 @@ class Projection(val context: Context) {
 
     /** The launcher's window on the car screen, for debug builds' redraw checks. Main thread. */
     internal val window get() = presentation?.window
+
+    /** When the launcher last drew on the car screen (uptime ms), 0 if not since it was shown. */
+    @Volatile
+    private var lastDrawAt = 0L
+
+    /**
+     * For the log when the car screen gives no frames: whether the phone's screen is on and locked, the state of
+     * our display, and whether the launcher still draws (a launcher that draws while nothing comes out points at
+     * the display or the encoder, one that stopped drawing at the phone). Any thread.
+     */
+    fun describe(): String {
+        val power = context.getSystemService(PowerManager::class.java)
+        val keyguard = context.getSystemService(KeyguardManager::class.java)
+        val display = virtualDisplay?.display
+        val state = when (display?.state) {
+            null -> "none"
+            Display.STATE_ON -> "on"
+            Display.STATE_OFF -> "off"
+            Display.STATE_DOZE, Display.STATE_DOZE_SUSPEND -> "doze"
+            else -> "state ${display.state}"
+        }
+        val drew = lastDrawAt.takeIf { it != 0L }?.let { "${SystemClock.uptimeMillis() - it} ms ago" } ?: "not yet"
+        return "phone screen ${if (power.isInteractive) "on" else "off"}${if (keyguard.isKeyguardLocked) ", locked" else ""}, " +
+            "car display $state, launcher ${if (presentation?.isShowing == true) "shown" else "not shown"}, last drew $drew"
+    }
 
     /** Draws the screen again although nothing changed: a live pipeline then hands out a frame. */
     fun redraw() = main.post {

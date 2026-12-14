@@ -14,6 +14,8 @@ import android.os.Handler
 import android.os.Looper
 import com.simoneluconi.betterauto.EventLog
 import com.simoneluconi.betterauto.car.CarGpsGate
+import com.simoneluconi.betterauto.car.CarMotion
+import com.simoneluconi.betterauto.car.CarMotionState
 import com.simoneluconi.betterauto.car.VehicleData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -140,7 +142,7 @@ class ArrivalWatcher(private val context: Context, private val scope: CoroutineS
             carBlindLogged = false
             lastCarSampleAt = timed.at
             val p = timed.value
-            onSample(p.latitude, p.longitude, p.accuracyM)
+            onSample(p.latitude, p.longitude, p.accuracyM, fromCar = true)
         }
     }
 
@@ -151,7 +153,7 @@ class ArrivalWatcher(private val context: Context, private val scope: CoroutineS
 
     private suspend fun followFakeCar() {
         while (true) {
-            fakePosition()?.let { (lat, lon) -> onSample(lat, lon, null, verbose = true) }
+            fakePosition()?.let { (lat, lon) -> onSample(lat, lon, null, fromCar = true, verbose = true) }
             delay(FAKE_CAR_PERIOD_MS)
         }
     }
@@ -164,7 +166,7 @@ class ArrivalWatcher(private val context: Context, private val scope: CoroutineS
         while (true) {
             if (fake != null) {
                 val position = fakePosition()
-                position?.let { (lat, lon) -> onSample(lat, lon, null) }
+                position?.let { (lat, lon) -> onSample(lat, lon, null, fromCar = false) }
                 val wait = nextDelay(fake?.speedMs)
                 logDecision(wait)
                 delay(wait)
@@ -204,7 +206,7 @@ class ArrivalWatcher(private val context: Context, private val scope: CoroutineS
     }
 
     @Synchronized
-    private fun onSample(latitude: Double, longitude: Double, accuracyM: Double?, verbose: Boolean = false) {
+    private fun onSample(latitude: Double, longitude: Double, accuracyM: Double?, fromCar: Boolean, verbose: Boolean = false) {
         lastSample = latitude to longitude
         var inside = _state.value.inside
         var open = _state.value.panelOpen
@@ -233,10 +235,15 @@ class ArrivalWatcher(private val context: Context, private val scope: CoroutineS
         if (!open || nearest == null) {
             closestOpen = null
         } else if (accuracyM == null || accuracyM < MOVING_AWAY_M / 2) {
+            // Distances from the car's GPS and from the phone's are each off in their own way: compared, a car parked
+            // in the garage (its GPS gone blind there, the phone's first fix indoors 100 m off) was "driving away"
+            if (closestFromCar != fromCar) closestOpen = null
+            closestFromCar = fromCar
             // A vague phone fix wanders by more than that: only precise ones tell
             val closest = closestOpen?.let { minOf(it, nearest) } ?: nearest
             closestOpen = closest
-            if (nearest > closest + MOVING_AWAY_M) {
+            // A car that says it stands is not driving anywhere, whatever a fix says
+            if (nearest > closest + MOVING_AWAY_M && CarMotionState.state.value != CarMotion.STANDING) {
                 EventLog.log("Smart home: driving away (${nearest.roundToInt()} m): arrival panel closed, buttons kept in the status bar")
                 open = false
                 closestOpen = null
@@ -248,6 +255,8 @@ class ArrivalWatcher(private val context: Context, private val scope: CoroutineS
 
     /** The nearest the car came to the place since the panel opened. */
     private var closestOpen: Double? = null
+    /** Whether [closestOpen] was measured by the car's GPS (or the phone's). */
+    private var closestFromCar = false
 
     /** The soonest any fence edge could be reached, at the car's speed when known. */
     @Synchronized
@@ -311,7 +320,7 @@ class ArrivalWatcher(private val context: Context, private val scope: CoroutineS
         val ageMs = (SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000
         if (ageMs > PHONE_FIX_MAX_AGE_MS) return
         if (loc.hasAccuracy() && loc.accuracy > PHONE_FIX_MAX_ERROR_M) return
-        onSample(loc.latitude, loc.longitude, if (loc.hasAccuracy()) loc.accuracy.toDouble() else null)
+        onSample(loc.latitude, loc.longitude, if (loc.hasAccuracy()) loc.accuracy.toDouble() else null, fromCar = false)
     }
 
     @SuppressLint("MissingPermission")

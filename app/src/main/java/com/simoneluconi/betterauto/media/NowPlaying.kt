@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.media.AudioManager
+import android.media.MediaMetadata as PlatformMetadata
 import android.media.session.MediaController as PlatformController
 import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
@@ -40,6 +41,7 @@ import androidx.palette.graphics.Palette
 import com.simoneluconi.betterauto.EventLog
 import com.simoneluconi.betterauto.settings.LauncherSettings
 import com.google.common.util.concurrent.ListenableFuture
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -436,7 +438,9 @@ object NowPlaying {
         }
         controller = null
         attachedToken = session?.sessionToken
+        runCatching { followed?.unregisterCallback(systemCallback) }
         followed = session
+        runCatching { session?.registerCallback(systemCallback, main) }
         // Another app followed now: the one we started needn't be held any more
         if (session != null && starterPackage != null && session.packageName != starterPackage) releaseStarter()
         if (session == null) {
@@ -487,7 +491,8 @@ object NowPlaying {
             return
         }
         val packageName = c.connectedToken?.packageName ?: return
-        val metadata = c.mediaMetadata
+        val own = c.mediaMetadata
+        val metadata = if (own.title.text() == null && own.displayTitle.text() == null) systemMetadata() ?: own else own
         val playing = c.isPlaying
         val buffering = !playing && c.playWhenReady && c.playbackState == Player.STATE_BUFFERING
         updateArt(metadata)
@@ -511,7 +516,7 @@ object NowPlaying {
             album = metadata.albumTitle.text() ?: "",
             art = artImage,
             accent = if (artKey != null) accent else null,
-            durationMs = c.duration.takeIf { it != C.TIME_UNSET }?.coerceAtLeast(0) ?: 0L,
+            durationMs = (c.duration.takeIf { it != C.TIME_UNSET } ?: metadata.durationMs ?: 0L).coerceAtLeast(0),
             positionMs = c.currentPosition.coerceAtLeast(0),
             positionUpdatedAt = SystemClock.elapsedRealtime(),
             speed = c.playbackParameters.speed.takeIf { it > 0f } ?: 1f,
@@ -568,6 +573,44 @@ object NowPlaying {
     }
 
     private var loggedNoTitle: String? = null
+
+    /**
+     * The song as Android's own session of the player has it, when the Media3 one has none: Symfonik's Media3
+     * session dropped all its items at a pause ("Unknown title" from then on, even playing again) while
+     * Android's still had the title, the artist and the cover.
+     */
+    private fun systemMetadata(): MediaMetadata? {
+        val m = runCatching { followed?.metadata }.getOrNull() ?: return null
+        val title = m.getText(PlatformMetadata.METADATA_KEY_TITLE).text()
+            ?: m.getText(PlatformMetadata.METADATA_KEY_DISPLAY_TITLE).text() ?: return null
+        val artist = m.getText(PlatformMetadata.METADATA_KEY_ARTIST).text()
+            ?: m.getText(PlatformMetadata.METADATA_KEY_ALBUM_ARTIST).text()
+        val album = m.getText(PlatformMetadata.METADATA_KEY_ALBUM).text()
+        val key = "$title|$artist|$album"
+        // The cover as bytes once per song: the art cache compares bytes, and this runs at every player update
+        if (key != systemArtKey) {
+            systemArtKey = key
+            val bitmap = m.getBitmap(PlatformMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(PlatformMetadata.METADATA_KEY_ART)
+            systemArt = bitmap?.let { b -> runCatching { ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray() }.getOrNull() }
+        }
+        val uri = (m.getString(PlatformMetadata.METADATA_KEY_ALBUM_ART_URI) ?: m.getString(PlatformMetadata.METADATA_KEY_ART_URI))
+            ?.takeIf { it.isNotBlank() }?.let(Uri::parse)
+        return MediaMetadata.Builder()
+            .setTitle(title)
+            .setArtist(artist)
+            .setAlbumTitle(album)
+            .setDurationMs(m.getLong(PlatformMetadata.METADATA_KEY_DURATION).takeIf { it > 0 })
+            .apply { systemArt?.let { setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER) } ?: uri?.let { setArtworkUri(it) } }
+            .build()
+    }
+
+    private var systemArtKey: String? = null
+    private var systemArt: ByteArray? = null
+
+    /** Android's session of the player changed song: matters when the Media3 one has no title to tell. */
+    private val systemCallback = object : PlatformController.Callback() {
+        override fun onMetadataChanged(metadata: PlatformMetadata?) = publish()
+    }
 
     /** The system's session of the app followed, for the log. */
     private var followed: PlatformController? = null
