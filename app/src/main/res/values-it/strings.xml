@@ -916,4 +916,7 @@
     <string name="settings_phone_app_size_desc">Quanto sono grandi le app del telefono in auto. Auto: più o meno come su un telefono girato, per lo schermo di questa auto. Più grande mostra meno dell\'app alla volta.</string>
     <string name="option_parked_only">Solo da fermo</string>
     <string name="option_always">Sempre</string>
+    <string name="now_playing_open">Apri la musica: %1$s</string>
+    <string name="settings_clock_sky">Cielo nell\'orologio</string>
+    <string name="settings_clock_sky_desc">Lo sfondo del widget dell\'orologio segue l\'ora del giorno, con il sole o la luna. Disattivo: una card semplice.</string>
 </resources>

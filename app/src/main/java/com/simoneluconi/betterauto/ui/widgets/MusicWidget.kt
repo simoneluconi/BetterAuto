@@ -39,7 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -50,6 +50,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.compositeOver
@@ -80,6 +81,7 @@ import com.simoneluconi.betterauto.ui.CarIcon
 import com.simoneluconi.betterauto.ui.CarIcons
 import com.simoneluconi.betterauto.ui.CarLabel
 import com.simoneluconi.betterauto.ui.carClickable
+import com.simoneluconi.betterauto.ui.glowBehind
 import com.simoneluconi.betterauto.ui.formatTime
 import com.simoneluconi.betterauto.ui.launcher.contentFocus
 import com.simoneluconi.betterauto.ui.theme.LocalCarColors
@@ -119,7 +121,12 @@ private const val NARROW_RATIO = 1.45f
 /** Progress bar refresh: as often as the knob moves a pixel, within these bounds. */
 private const val MIN_PROGRESS_STEP_MS = 50L
 private const val MAX_PROGRESS_STEP_MS = 500L
-
+/** The knob's halo: one breath in and out, and how often it is drawn while playing (about 12 times a second). */
+private const val PULSE_PERIOD_MS = 1600L
+private const val PULSE_STEP_MS = 80L
+/** The played part's halo: layers of the bar's shape, each [GLOW_ALPHA] on the others, so it fades outward. */
+private const val GLOW_LAYERS = 7
+private const val GLOW_ALPHA = 0.04f
 /** Least contrast ratio of the progress fill against its card and its rail, for the bar to read at a glance. */
 private const val MIN_FILL_CONTRAST = 2.2f
 
@@ -483,7 +490,9 @@ private fun Progress(track: Track) {
     LaunchedEffect(track.playing, track.positionUpdatedAt, track.durationMs, barWidthPx) {
         now = SystemClock.elapsedRealtime()
         // About a pixel per step: smooth, without redrawing (and re-encoding for the car) every frame
-        val step = if (barWidthPx > 0 && track.durationMs > 0) (track.durationMs / barWidthPx).coerceIn(MIN_PROGRESS_STEP_MS, MAX_PROGRESS_STEP_MS) else MAX_PROGRESS_STEP_MS
+        val pixelStep = if (barWidthPx > 0 && track.durationMs > 0) (track.durationMs / barWidthPx).coerceIn(MIN_PROGRESS_STEP_MS, MAX_PROGRESS_STEP_MS) else MAX_PROGRESS_STEP_MS
+        // The knob's halo breathes on the same ticks: a few a second are enough for a slow, soft pulse
+        val step = minOf(pixelStep, PULSE_STEP_MS)
         while (track.playing) {
             delay(step)
             now = SystemClock.elapsedRealtime()
@@ -540,17 +549,43 @@ private fun Progress(track: Track) {
         ?: colors.text
     Column(seek.onSizeChanged { barWidthPx = it.width }) {
         Box(
-            Modifier.fillMaxWidth().height(20.dp).drawBehind {
-                val barHeight = 8.dp.toPx()
+            Modifier.fillMaxWidth().height(30.dp).drawWithCache {
+                val barHeight = 10.dp.toPx()
                 val top = (size.height - barHeight) / 2
                 val radius = CornerRadius(barHeight / 2)
-                drawRoundRect(rail, Offset(0f, top), Size(size.width, barHeight), radius)
-                if (track.durationMs <= 0) return@drawBehind
-                val x = size.width * (position().toFloat() / track.durationMs).coerceIn(0f, 1f)
-                drawRoundRect(fill, Offset(0f, top), Size(x, barHeight), radius)
-                // Knob centred on the playback position, bigger while dragged
-                val knob = (if (dragFraction != null) 28.dp else 20.dp).toPx()
-                drawCircle(fill, knob / 2, Offset(x, size.height / 2))
+                val middle = size.height / 2
+                val glowStep = 1.5.dp.toPx()
+                onDrawBehind {
+                    drawRoundRect(rail, Offset(0f, top), Size(size.width, barHeight), radius)
+                    if (track.durationMs <= 0) return@onDrawBehind
+                    val x = size.width * (position().toFloat() / track.durationMs).coerceIn(0f, 1f)
+                    if (x > 1f) {
+                        // A halo all around the played part, its start included (a band under it looked cut off
+                        // there): the bar's own shape, a few times wider and fainter each time
+                        for (i in 1..GLOW_LAYERS) {
+                            val e = glowStep * i
+                            drawRoundRect(
+                                fill.copy(alpha = GLOW_ALPHA), Offset(-e, top - e), Size(x + 2 * e, barHeight + 2 * e),
+                                CornerRadius(barHeight / 2 + e),
+                            )
+                        }
+                        // Played part fading in from the start, full where the song is now
+                        drawRoundRect(
+                            Brush.horizontalGradient(listOf(fill.copy(alpha = 0.55f), fill), startX = 0f, endX = x),
+                            Offset(0f, top), Size(x, barHeight), radius,
+                        )
+                    }
+                    // Knob on the playback position, in a light ring of its color that breathes while the song
+                    // plays (on the clock's ticks, no frames of its own); bigger while dragged
+                    val knob = (if (dragFraction != null) 28.dp else 22.dp).toPx()
+                    val breath = if (track.playing && dragFraction == null) {
+                        0.5f - 0.5f * kotlin.math.cos(2f * Math.PI.toFloat() * (now % PULSE_PERIOD_MS) / PULSE_PERIOD_MS)
+                    } else {
+                        0f
+                    }
+                    drawCircle(fill.copy(alpha = 0.24f - 0.12f * breath), knob * (0.8f + 0.35f * breath), Offset(x, middle))
+                    drawCircle(fill, knob / 2, Offset(x, middle))
+                }
             }
         )
         Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -616,6 +651,7 @@ private fun Transport(track: Track, playSize: Dp) {
                 .carClickable(playShape, stringResource(if (track.playing) R.string.music_pause else R.string.music_play)) {
                     NowPlaying.playPause()
                 }
+                .glowBehind(colors.album, spread = 1.15f, alpha = 0.38f)
                 .background(colors.album, playShape)
                 .size(playSize),
             contentAlignment = Alignment.Center,

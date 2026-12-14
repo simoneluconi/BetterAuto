@@ -65,6 +65,7 @@ import com.simoneluconi.betterauto.settings.AppLocales
 import com.simoneluconi.betterauto.settings.WidgetType
 import com.simoneluconi.betterauto.ui.LocalFormatLocale
 import com.simoneluconi.betterauto.ui.widgets.HomeEdit
+import com.simoneluconi.betterauto.ui.widgets.NowPlayingChip
 import com.simoneluconi.betterauto.ui.widgets.currentHome
 
 @Composable
@@ -104,6 +105,8 @@ fun StatusBar(settings: LauncherSettings, showLayoutButton: Boolean) {
         // The row hangs from the right edge: what comes and goes (a call, the engine light, the layout button on
         // the home screen) sits on the left, so the buttons that are always there never move under the finger
         // While a phone app is open, wherever the driver is: back to it, or its X to close it
+        // The song playing, wherever the music isn't on screen: what it is, play/pause, the way to the player
+        NowPlayingChip(settings, section)
         PhoneAppChip(settings, section)
         call?.takeIf { callMinimized }?.let { CallPill(it) }
         if (showEngine) EngineLight(settings)

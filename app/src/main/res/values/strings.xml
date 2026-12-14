@@ -918,4 +918,7 @@
     <string name="settings_phone_app_size_desc">How big phone apps are drawn in the car. Auto: about as on a phone held sideways, for this car\'s screen. Bigger shows less of the app at once.</string>
     <string name="option_parked_only">Only when standing</string>
     <string name="option_always">Always</string>
+    <string name="now_playing_open">Open the music: %1$s</string>
+    <string name="settings_clock_sky">Sky in the clock</string>
+    <string name="settings_clock_sky_desc">The clock widget\'s background follows the time of day, with the sun or the moon. Off: a plain card.</string>
 </resources>

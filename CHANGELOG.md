@@ -6,6 +6,58 @@ version and date.
 
 ## Unreleased
 
+## 0.4.15 (2026-12-14)
+
+### English
+
+- With Shizuku, the sound of the phone apps chosen to open in the car now goes to the car too: until now only music
+  players' did, so a video app without a player of its own (Crunchyroll) was heard from the phone. Changing the
+  list, or the "Audio of unknown type" setting, during a drive takes effect at once.
+- Music: a player that loses its song after a pause (Symfonik) no longer shows "Unknown title" until the next
+  connection: the title, artist and cover are taken from what Android itself knows of the song.
+- Wireless: when the car screen stops getting a picture and rebuilding it three times doesn't help, the phone now
+  connects again by itself instead of leaving a frozen picture the driver can't leave (seen on a Pixel 9 with a
+  Bytelink dongle, during a call and without one). Over a cable it keeps trying every 30 s. The log says more
+  about the moment, to find the cause.
+- Smart home: the arrival buttons no longer close as the car parks in the garage. There the car's GPS loses the
+  satellites, and the phone's first position indoors, about 100 m off, looked like the car driving away.
+- The song playing shows in the status bar wherever the music isn't on screen: cover, title and artist (a tap opens
+  the Music section) and a play/pause button in a ring that fills with the song. It stays a minute after a pause.
+- A livelier look:
+  - the clock widget's background follows the time of day, with the sun, the moon and the stars (setting "Sky in the
+    clock", under the home screen's widget options);
+  - the play button has a soft glow in the music's color;
+  - the progress bar is thicker, with a soft light around the played part and a knob whose halo breathes while the
+    song plays;
+  - the knob's focus ring fades in and out;
+  - the voice panel's circle ripples with your voice.
+
+### Italiano
+
+- Con Shizuku, anche l'audio delle app del telefono scelte per l'auto ora va all'auto: finora ci andava solo quello
+  dei lettori musicali, quindi un'app video senza un lettore suo (Crunchyroll) si sentiva dal telefono. Cambiare
+  l'elenco, o l'impostazione "Audio di tipo sconosciuto", durante il viaggio vale subito.
+- Musica: un lettore che dopo una pausa perde il brano (Symfonik) non mostra più "Titolo sconosciuto" fino alla
+  connessione successiva: titolo, artista e copertina sono presi da quello che Android stesso sa del brano.
+- Wireless: quando lo schermo dell'auto smette di ricevere l'immagine e ricostruirlo tre volte non basta, il telefono
+  ora si ricollega da solo invece di lasciare un'immagine bloccata da cui non si esce (visto su un Pixel 9 con un
+  dongle Bytelink, durante una chiamata e anche senza). Via cavo riprova ogni 30 s. Il log dice di più sul momento,
+  per trovarne la causa.
+- Casa intelligente: i pulsanti all'arrivo non si chiudono più quando l'auto entra in garage. Lì il GPS dell'auto
+  perde i satelliti, e la prima posizione del telefono al chiuso, sbagliata di circa 100 m, sembrava l'auto che se
+  ne andava.
+- Il brano in riproduzione compare nella barra in alto dovunque la musica non sia già sullo schermo: copertina,
+  titolo e artista (toccandoli si apre la sezione Musica) e un tasto play/pausa dentro un anello che si riempie con
+  il brano. Resta un minuto dopo una pausa.
+- Un aspetto più vivo:
+  - lo sfondo del widget dell'orologio segue l'ora del giorno, con il sole, la luna e le stelle (impostazione "Cielo
+    nell'orologio", tra le opzioni dei widget della schermata Home);
+  - il tasto play ha un alone morbido del colore della musica;
+  - la barra di avanzamento è più spessa, con una luce morbida intorno alla parte già ascoltata e un pallino il cui
+    alone pulsa mentre il brano suona;
+  - l'anello di focus della manopola compare e scompare in dissolvenza;
+  - il cerchio del pannello vocale pulsa con la voce.
+
 ## 0.4.14 (2026-12-11)
 
 ### English

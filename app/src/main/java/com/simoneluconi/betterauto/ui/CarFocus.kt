@@ -160,6 +160,8 @@ fun Modifier.carClickable(
     val press by animateFloatAsState(if (pressed) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 700f), label = "press")
     val zoom by animateFloatAsState(if (focused && !pressed) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 700f), label = "zoom")
     val veil by animateFloatAsState(if (pressed) 1f else 0f, tween(if (pressed) 60 else 260), label = "pressVeil")
+    // The ring fades in and out instead of switching: the knob's focus moves only on a turn, never on a timer
+    val ringFade by animateFloatAsState(if (focused) 1f else 0f, tween(160), label = "focusRing")
     val click by rememberUpdatedState(onClick)
     val longClick by rememberUpdatedState(onLongClick ?: LocalHoldAction.current)
     var keyHold by remember { mutableStateOf<Job?>(null) }
@@ -215,16 +217,17 @@ fun Modifier.carClickable(
             if (veil > 0f) {
                 drawOutline(shape.createOutline(size, layoutDirection, this), colors.text.copy(alpha = 0.14f * veil))
             }
-            if (focused) {
-                // Solid ring just outside the control, then a soft halo band outside the ring:
-                // 6 dp in all, so it stays within the gap to the next control
+            if (ringFade > 0.01f) {
+                // A light tint of the control, a solid ring just outside it, then a soft halo band outside the
+                // ring: 6 dp in all, so it stays within the gap to the next control
                 val ring = 3.dp.toPx()
                 val halo = 6.dp.toPx()
+                drawOutline(shape.createOutline(size, layoutDirection, this), colors.focus.copy(alpha = 0.10f * ringFade))
                 drawRingOutside(shape, ring / 2, ring) { outline, stroke ->
-                    drawOutline(outline, colors.focus, style = stroke)
+                    drawOutline(outline, colors.focus.copy(alpha = ringFade), style = stroke)
                 }
                 drawRingOutside(shape, (ring + halo) / 2, halo - ring) { outline, stroke ->
-                    drawOutline(outline, colors.focus.copy(alpha = 0.28f), style = stroke)
+                    drawOutline(outline, colors.focus.copy(alpha = 0.28f * ringFade), style = stroke)
                 }
             }
         }

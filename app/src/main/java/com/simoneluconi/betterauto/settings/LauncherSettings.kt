@@ -239,6 +239,10 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
     private val _showEngineLight = boolFlow(KEY_SHOW_ENGINE, true)
     val showEngineLight: StateFlow<Boolean> = _showEngineLight
 
+    private val _clockSky = boolFlow(KEY_CLOCK_SKY, true)
+    /** The clock widget's sky (it follows the hour) and its greeting; off for a plain card. */
+    val clockSky: StateFlow<Boolean> = _clockSky
+
     private val _showBell = boolFlow(KEY_SHOW_BELL, true)
     val showBell: StateFlow<Boolean> = _showBell
 
@@ -552,6 +556,8 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
 
     fun setShowEngineLight(value: Boolean) = saveBool(KEY_SHOW_ENGINE, value, _showEngineLight)
 
+    fun setClockSky(value: Boolean) = saveBool(KEY_CLOCK_SKY, value, _clockSky)
+
     fun setShowBell(value: Boolean) = saveBool(KEY_SHOW_BELL, value, _showBell)
 
 
@@ -710,6 +716,7 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
         private const val KEY_VOICE_LANGUAGE = "voice_language"
         private const val KEY_FORMAT_REGION = "format_region"
         private const val KEY_SHOW_ENGINE = "show_engine_light"
+        private const val KEY_CLOCK_SKY = "clock_sky"
 
         private const val KEY_SHOW_BELL = "show_bell"
         private const val KEY_SHOW_SIGNAL = "show_signal"

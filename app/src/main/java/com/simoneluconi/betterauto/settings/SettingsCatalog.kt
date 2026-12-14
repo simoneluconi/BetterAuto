@@ -78,7 +78,9 @@ class ChoiceSetting<T>(
     more: Boolean = false,
     /** Why a value can't be picked now (a string), or null: e.g. hiding the last way to the notifications. */
     private val refuse: (LauncherSettings, T) -> Int? = { _, _ -> null },
-) : SettingItem(key, category, title, description, more, Everywhere, null) {
+    /** An option of this home widget: listed under the home screen's widget options. */
+    widget: WidgetType? = null,
+) : SettingItem(key, category, title, description, more, Everywhere, widget) {
     /**
      * Off and on (or hide and show): a switch, `true` meaning on. Two named choices that happen to be stored
      * as a boolean ("Where I left off" / "Home") stay chips: a switch would not say which one "on" is.
@@ -306,6 +308,10 @@ object SettingsCatalog {
         CalendarsSetting(
             "widget_calendars", home, R.string.settings_widget_calendars, R.string.settings_widget_calendars_desc,
             R.string.settings_shown_summary,
+        ),
+        ChoiceSetting(
+            "clock_sky", home, R.string.settings_clock_sky, R.string.settings_clock_sky_desc, onOff,
+            { it.clockSky }, LauncherSettings::setClockSky, widget = WidgetType.CLOCK,
         ),
         PhoneNote("weather_note", home, R.string.weather_title, R.string.settings_weather_car_desc, widget = WidgetType.WEATHER),
 

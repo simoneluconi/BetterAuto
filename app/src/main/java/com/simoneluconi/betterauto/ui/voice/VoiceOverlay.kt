@@ -46,7 +46,9 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -88,7 +90,8 @@ fun VoiceOverlay(modifier: Modifier = Modifier) {
                 .shadow(28.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
                 .clip(shape)
                 .background(colors.surface)
-                .border(1.dp, colors.line, shape)
+                // An edge from the music's color through the hairline to the focus color
+                .border(1.5.dp, Brush.linearGradient(listOf(colors.album.copy(alpha = 0.85f), colors.line, colors.focus.copy(alpha = 0.6f))), shape)
                 .padding(horizontal = 28.dp, vertical = 22.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -172,7 +175,19 @@ private fun Microphone(level: Float) {
     )
     Box(Modifier.size(108.dp), contentAlignment = Alignment.Center) {
         Box(Modifier.size(108.dp).scale(0.78f + 0.22f * maxOf(voice, breath * 0.35f)).background(colors.album.copy(alpha = 0.22f), CircleShape))
-        Box(Modifier.size(76.dp).background(colors.album, CircleShape), contentAlignment = Alignment.Center) {
+        // A second, wider ring that follows the voice a beat later: the orb seems to ripple
+        Box(
+            Modifier
+                .size(108.dp)
+                .scale(1f + 0.30f * voice)
+                .border(2.dp, colors.album.copy(alpha = 0.35f * (1f - 0.6f * voice)), CircleShape),
+        )
+        Box(
+            Modifier
+                .size(76.dp)
+                .background(Brush.verticalGradient(listOf(lerp(colors.album, Color.White, 0.22f), colors.album)), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
             CarIcon(CarIcons.Mic, colors.onAlbum, Modifier.size(36.dp))
         }
     }

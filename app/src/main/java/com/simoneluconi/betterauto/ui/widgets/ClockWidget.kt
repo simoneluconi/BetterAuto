@@ -52,6 +52,7 @@ fun ClockWidget(settings: LauncherSettings, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val now = rememberMinute()
     val style by settings.clockStyle.collectAsStateWithLifecycle()
+    val sky by settings.clockSky.collectAsStateWithLifecycle()
     // Only the temperature: the snapshot itself changes with every sensor reading
     val outside by remember { VehicleData.snapshot.map { it.environment?.value?.temperatureC }.distinctUntilChanged() }
         .collectAsStateWithLifecycle(VehicleData.snapshot.value.environment?.value?.temperatureC)
@@ -67,6 +68,7 @@ fun ClockWidget(settings: LauncherSettings, modifier: Modifier = Modifier) {
         modifier
             .clip(RoundedCornerShape(32.dp))
             .background(colors.surface)
+            .then(if (sky) Modifier.skyBackdrop(now.hour + now.minute / 60f, colors.focus) else Modifier)
             .padding(28.dp),
         contentAlignment = Alignment.Center,
     ) {
