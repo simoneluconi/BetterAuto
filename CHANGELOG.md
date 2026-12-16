@@ -6,6 +6,44 @@ version and date.
 
 ## Unreleased
 
+### English
+
+- Touch calibration: a car whose screen leaves a doubt about where its taps are (adapters that state one touchscreen
+  size and send another) is asked, once, to tap two circles; BetterAuto then reads its taps right from the first
+  touch. Skip it with the knob or Back. Settings › Advanced › Calibrate touch does it again in the car; Forget touch
+  calibrations on the phone starts over. It replaces Touch position: a position chosen there by hand is kept as that
+  car's calibration.
+- Home screen: Settings › Home screen › More options › Home screen kept can keep a home for each car instead of one
+  per kind of screen (landscape, portrait), which stays the default. A car's own home starts as the shared one.
+- Music: the music now starts by itself also when the player kept its app open but with nothing loaded (Symfonik
+  after a stop): it gets the play key, as from a headset, and picks its last queue up again. Before, nothing played
+  until it was started on the phone.
+- **Quick replies**: an opened chat notification (WhatsApp, Telegram, Messages…: any with a Reply) offers OK, 👍, No
+  and a few more; the reply goes 3 seconds after it is picked, with Cancel until then. **Dictate** writes a reply from
+  what you say and shows it; it goes only with Send (Settings › Notifications › Dictated replies turns it off). The
+  replies are written, ordered by dragging and put back to the defaults on the phone (Settings › Notifications ›
+  Quick replies). Touch and knob alike, also while driving. The notification list shows a chat's last 3 messages, and
+  your own replies show on the right.
+
+### Italiano
+
+- Calibrazione del tocco: a un'auto il cui schermo lascia un dubbio su dove arrivano i tocchi (adattatori che
+  dichiarano una misura del touchscreen e ne mandano un'altra) viene chiesto, una volta, di toccare due cerchi; da lì
+  BetterAuto legge giusto i suoi tocchi fin dal primo. Si salta con la manopola o Indietro. Impostazioni › Avanzate ›
+  Calibra il tocco la rifà in auto; Dimentica le calibrazioni del tocco sul telefono ricomincia da capo. Sostituisce
+  Posizione del tocco: una posizione scelta lì a mano resta come calibrazione di quell'auto.
+- Home: Impostazioni › Schermata Home › Altre opzioni › Home ricordata può tenere una Home per ogni auto invece di una per tipo
+  di schermo (orizzontale, verticale), che resta il predefinito. La Home di un'auto parte da quella comune.
+- Musica: ora parte da sola anche quando il lettore ha lasciato l'app aperta ma senza niente caricato (Symfonik dopo
+  uno stop): riceve il tasto Play, come da delle cuffie, e riprende la sua ultima coda. Prima non suonava niente
+  finché non la si avviava dal telefono.
+- **Risposte rapide**: la notifica di una chat aperta (WhatsApp, Telegram, Messaggi…: tutte quelle con Rispondi)
+  offre OK, 👍, No e qualche altra; la risposta parte 3 secondi dopo averla scelta, con Annulla fino ad allora.
+  **Detta** scrive una risposta da quello che dici e te la mostra; parte solo con Invia (Impostazioni › Notifiche ›
+  Risposte dettate la disattiva). Le risposte si scrivono, si riordinano trascinandole e si riportano a quelle
+  predefinite sul telefono (Impostazioni › Notifiche › Risposte rapide). Funziona con il tocco e con la manopola, anche
+  in marcia. L'elenco delle notifiche mostra gli ultimi 3 messaggi di una chat, e le tue risposte compaiono a destra.
+
 ## 0.4.17 (2026-12-16)
 
 ### English

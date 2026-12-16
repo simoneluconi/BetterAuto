@@ -58,6 +58,7 @@ import com.simoneluconi.betterauto.media.NowPlaying
 import com.simoneluconi.betterauto.phone.Calls
 import com.simoneluconi.betterauto.settings.AppLocales
 import com.simoneluconi.betterauto.projection.PhoneAppDisplay
+import com.simoneluconi.betterauto.projection.Projection
 import com.simoneluconi.betterauto.ui.apps.AppsScreen
 import com.simoneluconi.betterauto.ui.apps.PhoneAppFullscreen
 import com.simoneluconi.betterauto.ui.apps.PhoneAppPanelShown
@@ -227,6 +228,11 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
         focus?.ensure = {
             when {
                 hasFocus -> false
+                // The touch calibration waits for the driver: the knob's first move lands on its Skip
+                TouchCalibrationShown.value && TouchCalibrationShown.skip != null -> {
+                    runCatching { TouchCalibrationShown.skip?.requestFocus() }
+                    true
+                }
                 // On the call screen the first knob press must act (answer, hang up), not just show the focus
                 callShown -> {
                     runCatching { callFocus.requestFocus() }
@@ -273,6 +279,17 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
                 .onFocusChanged { hasFocus = it.hasFocus }
                 .onPreviewKeyEvent { event ->
                     val down = event.type == KeyEventType.KeyDown
+                    // The touch calibration covers everything: Back skips it, the knob stays on its Skip
+                    if (TouchCalibrationShown.value) {
+                        if (event.key == Key.Back || event.key == Key.Escape) {
+                            if (!down) Projection.active?.skipCalibration()
+                            return@onPreviewKeyEvent true
+                        }
+                        if (!TouchCalibrationShown.hasFocus && event.key in KnobKeys) {
+                            if (down) TouchCalibrationShown.skip?.let { runCatching { it.requestFocus() } }
+                            return@onPreviewKeyEvent true
+                        }
+                    }
                     // Back stops listening before anything else
                     if ((event.key == Key.Back || event.key == Key.Escape) && VoiceAssistant.isBusy) {
                         if (!down) VoiceAssistant.cancel()
@@ -350,7 +367,7 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
                         else -> null
                     }
                     val panelOpen = ArrivalPanelShown.value || NavOverlayShown.value || VoiceAssistant.isBusy || BarEditor.open.value ||
-                        HomeEdit.active.value || PhoneAppPanelShown.value
+                        HomeEdit.active.value || PhoneAppPanelShown.value || TouchCalibrationShown.value
                     // A touchpad's step is a Tab with a direction: the next control that way, across zones and into the
                     // bar. Where nothing lies that way (the bar keeps its focus, the screen's edge) the zone beside or the
                     // bar, as the knob's nudge. In panels and phone apps the arrows' own handling below and in them
@@ -514,6 +531,8 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
                 )
             }
             if (debug) DebugOverlay(Modifier.align(Alignment.TopEnd).padding(top = 88.dp, end = 28.dp))
+            // Over everything: its targets are where the projection expects the taps
+            TouchCalibrationOverlay(Modifier.fillMaxSize())
         }
     }
 }

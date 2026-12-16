@@ -35,7 +35,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -52,6 +54,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,6 +64,7 @@ import com.simoneluconi.betterauto.R
 import com.simoneluconi.betterauto.car.VehicleData
 import com.simoneluconi.betterauto.notifications.CarNotification
 import com.simoneluconi.betterauto.notifications.CarNotifications
+import com.simoneluconi.betterauto.notifications.NotificationMessage
 import com.simoneluconi.betterauto.notifications.NotificationContent
 import com.simoneluconi.betterauto.settings.LauncherSettings
 import com.simoneluconi.betterauto.settings.Section
@@ -209,6 +213,7 @@ private fun NotificationList(list: List<CarNotification>, hidden: Boolean, prima
             NotificationRow(
                 n, hidden,
                 Modifier.contentFocus(enabled = primary && first).then(if (first) Modifier.focusRequester(newest) else Modifier),
+                lines = LIST_LINES,
             ) { onOpen(n) }
         }
     }
@@ -236,15 +241,28 @@ private fun contentHidden(): Boolean {
     return NotificationContent.hidden(mode, othersOnBoard)
 }
 
-/** The line under a notification's title: the sender in a group, then the last message unless [hidden]. */
-private fun previewOf(n: CarNotification, hidden: Boolean): String =
-    listOfNotNull(n.last?.sender?.takeIf { n.isGroup }, n.last?.text?.takeUnless { hidden }).joinToString(": ")
+/**
+ * The line under a notification's title: the sender in a group (or [you] for the driver's own reply), then the last
+ * message unless [hidden].
+ */
+private fun previewOf(n: CarNotification, hidden: Boolean, you: String): String =
+    n.last?.let { lineOf(n, it, hidden, you) }.orEmpty()
 
+private fun lineOf(n: CarNotification, message: NotificationMessage, hidden: Boolean, you: String): String =
+    listOfNotNull(if (message.mine) you else message.sender?.takeIf { n.isGroup }, message.text.takeUnless { hidden }).joinToString(": ")
+
+/**
+ * A notification in the list: who, when, then its last [lines] messages, one line each, the newest brighter (a chat's
+ * last few say what it is about at a glance); how many there are in all beside the app when some don't fit.
+ */
 @Composable
-private fun NotificationRow(n: CarNotification, hidden: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun NotificationRow(n: CarNotification, hidden: Boolean, modifier: Modifier = Modifier, lines: Int = 1, onClick: () -> Unit) {
     val colors = LocalCarColors.current
     val shape = RoundedCornerShape(20.dp)
-    val preview = previewOf(n, hidden)
+    val you = stringResource(R.string.notif_you)
+    // Hidden content: only the newest line is left, saying who wrote it
+    val shown = if (hidden || lines <= 1) emptyList() else n.messages.takeLast(lines)
+    val preview = previewOf(n, hidden, you)
     Row(
         modifier
             .fillMaxWidth()
@@ -261,8 +279,18 @@ private fun NotificationRow(n: CarNotification, hidden: Boolean, modifier: Modif
                 CarLabel(n.title, 23.sp, colors.text, Modifier.weight(1f, fill = false), weight = FontWeight.ExtraBold)
                 CarLabel(timeAgo(n.time), 17.sp, colors.text2, weight = FontWeight.Bold)
             }
-            if (preview.isNotEmpty()) CarLabel(preview, 21.sp, colors.text, weight = FontWeight.Medium, maxLines = 2)
-            CarLabel(n.appLabel, 16.sp, colors.text2, weight = FontWeight.Bold)
+            if (shown.size > 1) {
+                shown.forEachIndexed { i, message ->
+                    val newest = i == shown.lastIndex
+                    CarLabel(lineOf(n, message, hidden, you), 21.sp, if (newest) colors.text else colors.text2, weight = FontWeight.Medium)
+                }
+            } else if (preview.isNotEmpty()) {
+                CarLabel(preview, 21.sp, colors.text, weight = FontWeight.Medium, maxLines = 2)
+            }
+            val app = if (n.messages.size > shown.size.coerceAtLeast(1)) {
+                "${n.appLabel} · ${pluralStringResource(R.plurals.notif_messages, n.messages.size, n.messages.size)}"
+            } else n.appLabel
+            CarLabel(app, 16.sp, colors.text2, weight = FontWeight.Bold)
         }
     }
 }
@@ -322,24 +350,36 @@ private fun Detail(n: CarNotification, settings: LauncherSettings, hidden: Boole
             }
         }
         val listState = rememberLazyListState()
-        LaunchedEffect(n.messages.size) { if (n.messages.isNotEmpty()) listState.scrollToItem(n.messages.lastIndex) }
+        // The newest message stays in view, just above the replies, as in a chat: also when the reply area grows (a
+        // dictated reply) and the list gets shorter
+        val count by rememberUpdatedState(n.messages.size)
+        LaunchedEffect(n.key) {
+            snapshotFlow { count to listState.layoutInfo.viewportSize.height }.collect { (size, _) ->
+                if (size > 0) listState.scrollToItem(size - 1)
+            }
+        }
         // With the privacy setting on, no messages at all: the actions stay at the bottom
-        if (hidden) Spacer(Modifier.weight(1f)) else LazyColumnWithBar(Modifier.weight(1f), state = listState, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (hidden) Spacer(Modifier.weight(1f)) else LazyColumnWithBar(
+            Modifier.weight(1f), state = listState, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom),
+        ) {
             items(n.messages) { message ->
-                Column(
-                    Modifier
-                        .widthIn(max = 900.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(colors.surface2)
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                ) {
-                    message.sender?.takeIf { n.isGroup || it != n.title }?.let {
-                        CarLabel(it, 18.sp, colors.focus, weight = FontWeight.Bold)
+                // The driver's own messages (a reply the app added to the chat) on the right, as in a chat
+                Box(Modifier.fillMaxWidth(), contentAlignment = if (message.mine) Alignment.CenterEnd else Alignment.CenterStart) {
+                    Column(
+                        Modifier
+                            .widthIn(max = 900.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(if (message.mine) colors.focus.copy(alpha = 0.18f) else colors.surface2)
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                    ) {
+                        val sender = if (message.mine) stringResource(R.string.notif_you) else message.sender?.takeIf { n.isGroup || it != n.title }
+                        sender?.let { CarLabel(it, 18.sp, colors.focus, weight = FontWeight.Bold) }
+                        CarLabel(message.text, 22.sp, colors.text, maxLines = 8, lineHeight = 29.sp)
                     }
-                    CarLabel(message.text, 22.sp, colors.text, maxLines = 8, lineHeight = 29.sp)
                 }
             }
         }
+        if (n.canReply) ReplyBar(n, settings)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ActionChip(stringResource(R.string.notif_dismiss), CarIcons.Check2) {
                 CarNotifications.dismiss(n)
@@ -426,7 +466,7 @@ fun NotificationBanner(settings: LauncherSettings, modifier: Modifier = Modifier
                     CarLabel(current.title, 24.sp, colors.text, Modifier.weight(1f, fill = false), weight = FontWeight.ExtraBold)
                     CarLabel(current.appLabel, 17.sp, colors.text2, weight = FontWeight.Bold)
                 }
-                val preview = previewOf(current, contentHidden())
+                val preview = previewOf(current, contentHidden(), stringResource(R.string.notif_you))
                 if (preview.isNotEmpty()) CarLabel(preview, 22.sp, colors.text, weight = FontWeight.Medium, maxLines = 2)
             }
         }
@@ -445,3 +485,6 @@ private fun timeAgo(time: Long): String {
 }
 
 private const val BANNER_MS = 6000L
+
+/** The last messages of a chat shown in the list, before opening it. */
+private const val LIST_LINES = 3

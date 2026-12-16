@@ -326,9 +326,9 @@ object NowPlaying {
         }
         // Its session, once it shows up, is followed and played by the controller that connects to it
         resumeAskedAt = SystemClock.elapsedRealtime()
-        startThroughBrowser(packageName) { started ->
-            if (started) return@startThroughBrowser
-            EventLog.log("Now playing: $packageName not started through its media browser, sending it the play key${if (wasLast) " (and the system's)" else ""}")
+        startThroughBrowser(packageName) { notPlayed ->
+            if (notPlayed == null) return@startThroughBrowser
+            EventLog.log("Now playing: $packageName $notPlayed, sending it the play key${if (wasLast) " (and the system's)" else ""}")
             for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
                 appContext.sendBroadcast(
                     Intent(Intent.ACTION_MEDIA_BUTTON)
@@ -350,11 +350,16 @@ object NowPlaying {
     private var starterPackage: String? = null
     private const val STARTER_TIMEOUT_MS = 4_000L
 
-    private fun startThroughBrowser(packageName: String, done: (Boolean) -> Unit) {
+    /**
+     * Connects to [packageName]'s media browser and has it play; [done] gets null once asked, or why it could not be
+     * played that way (the play key is the way left).
+     */
+    private fun startThroughBrowser(packageName: String, done: (String?) -> Unit) {
         releaseStarter()
+        val notStarted = "not started through its media browser"
         val service = appContext.packageManager
             .queryIntentServices(Intent("android.media.browse.MediaBrowserService").setPackage(packageName), 0)
-            .firstOrNull()?.serviceInfo ?: return done(false)
+            .firstOrNull()?.serviceInfo ?: return done(notStarted)
         val future = MediaBrowser.Builder(appContext, SessionToken(appContext, ComponentName(service.packageName, service.name))).buildAsync()
         starter = future
         starterPackage = packageName
@@ -363,7 +368,7 @@ object NowPlaying {
             if (finished) return@Runnable
             finished = true
             if (starter === future) releaseStarter()
-            done(false)
+            done(notStarted)
         }
         main.postDelayed(giveUp, STARTER_TIMEOUT_MS)
         future.addListener({
@@ -373,13 +378,20 @@ object NowPlaying {
             val browser = runCatching { future.get() }.getOrNull()
             if (browser == null || starter !== future) {
                 if (starter === future) releaseStarter()
-                done(false)
+                done(notStarted)
+                return@addListener
+            }
+            // A player with nothing loaded ignores play: Symfonik kept its session open but emptied after a stop, and
+            // the music never came. Its last queue comes back with the play key, as for a headset's (Media3's playback
+            // resumption, which Android Auto uses too). The connection is held all the same
+            if (browser.currentTimeline.isEmpty) {
+                done("has nothing loaded")
                 return@addListener
             }
             EventLog.log("Now playing: starting $packageName through its media browser")
             browser.prepare()
             browser.play()
-            done(true)
+            done(null)
         }, ContextCompat.getMainExecutor(appContext))
     }
 

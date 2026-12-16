@@ -2,10 +2,13 @@ package com.simoneluconi.betterauto.notifications
 
 import android.app.Notification
 import android.app.NotificationManager
+import android.app.RemoteInput
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
+import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.compose.ui.graphics.ImageBitmap
@@ -30,7 +33,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-data class NotificationMessage(val sender: String?, val text: String, val time: Long)
+/** [mine]: written by the phone's owner (a reply the app added to the chat). */
+data class NotificationMessage(val sender: String?, val text: String, val time: Long, val mine: Boolean = false)
 
 /** A notification worth showing while driving: a message, a missed call, a reminder. */
 data class CarNotification(
@@ -48,8 +52,13 @@ data class CarNotification(
     val time: Long,
     /** Sender or contact picture, when the app provides one. */
     val avatar: ImageBitmap?,
+    /** The app's own "Reply" (a text field in the notification, as Android Auto and watches use it), if it has one. */
+    val reply: Notification.Action? = null,
 ) {
     val last: NotificationMessage? get() = messages.lastOrNull()
+
+    /** It can be answered from the car (pretend ones too, to try it). */
+    val canReply: Boolean get() = reply != null || CarNotifications.isSimulated(this)
 }
 
 /**
@@ -200,6 +209,40 @@ object CarNotifications {
         }
     }
 
+    /**
+     * Answers [notification] with [text] through the app's own Reply, as typed in the phone's notification shade: the
+     * app sends it as the owner's message. False when it can't be given (no Reply, or the app refused the intent).
+     * The text is never logged.
+     */
+    fun reply(context: Context, notification: CarNotification, text: String): Boolean {
+        if (isSimulated(notification)) {
+            EventLog.log("Notifications: reply to a pretend message")
+            worker.launch {
+                val n = byKey[notification.key] ?: return@launch
+                byKey[n.key] = n.copy(messages = n.messages + NotificationMessage(null, text, System.currentTimeMillis(), mine = true))
+                publish()
+            }
+            return true
+        }
+        val action = notification.reply ?: return false
+        val inputs = action.remoteInputs.orEmpty().filter { it.allowFreeFormInput }
+        if (inputs.isEmpty()) return false
+        val intent = Intent()
+        val results = Bundle().apply { inputs.forEach { putCharSequence(it.resultKey, text) } }
+        RemoteInput.addResultsToIntent(inputs.toTypedArray(), intent, results)
+        RemoteInput.setResultsSource(intent, RemoteInput.SOURCE_FREE_FORM_INPUT)
+        return try {
+            action.actionIntent.send(context, 0, intent)
+            EventLog.log("Notifications: reply sent to ${notification.packageName}")
+            true
+        } catch (e: Exception) {
+            EventLog.log("Notifications: reply to ${notification.packageName} refused: $e")
+            false
+        }
+    }
+
+    fun isSimulated(notification: CarNotification) = notification.key.startsWith(DEBUG_KEY)
+
     /** Development: a pretend message, to try the widget and the banner. */
     fun simulate(title: String, text: String, group: Boolean) {
         val n = CarNotification(
@@ -217,9 +260,13 @@ object CarNotifications {
         EventLog.log("Notifications: simulated ${if (group) "group " else ""}message")
         connected.value = true
         worker.launch {
-            byKey[n.key] = n
+            // One notification per chat, its messages piling up in it, as WhatsApp does
+            val chat = byKey.values.firstOrNull { it.key.startsWith(DEBUG_KEY) && it.conversationKey == n.conversationKey }
+            val posted = chat?.copy(messages = (chat.messages + n.messages).takeLast(MAX_MESSAGES), time = n.time) ?: n
+            byKey.remove(posted.key)
+            byKey[posted.key] = posted
             publish()
-            _arrived.tryEmit(n)
+            _arrived.tryEmit(posted)
         }
     }
 
@@ -268,8 +315,9 @@ object CarNotifications {
             byKey.remove(parsed.key)
             byKey[parsed.key] = parsed
             publish()
-            // Apps re-post the same notification for every update: announce only something new
-            if (previous == null || previous.last != parsed.last) {
+            // Apps re-post the same notification for every update: announce only something new, never the driver's
+            // own reply that the app added to the chat
+            if ((previous == null || previous.last != parsed.last) && parsed.last?.mine != true) {
                 EventLog.log("Notifications: new from ${parsed.packageName}${if (parsed.isGroup) " (group)" else ""}")
                 LauncherSettings.get(service).markNotificationApp(parsed.packageName)
                 _arrived.tryEmit(parsed)
@@ -320,8 +368,14 @@ object CarNotifications {
         val chatTitle: String
         val isGroup: Boolean
         if (style != null && style.messages.isNotEmpty()) {
+            // The owner's own messages (a reply the app added) come without a person, or as the style's user; an
+            // app that gives no message a person says nothing about who wrote them
+            val me = style.user.name?.toString()?.takeIf { it.isNotBlank() }
+            val withPeople = style.messages.any { it.person != null }
             messages = style.messages.takeLast(MAX_MESSAGES).map {
-                NotificationMessage(it.person?.name?.toString(), it.text?.toString().orEmpty(), it.timestamp)
+                val sender = it.person?.name?.toString()
+                val mine = (it.person == null && withPeople) || (me != null && sender == me)
+                NotificationMessage(sender, it.text?.toString().orEmpty(), it.timestamp, mine)
             }
             isGroup = style.isGroupConversation
             chatTitle = style.conversationTitle?.toString()?.takeIf { it.isNotBlank() }
@@ -349,7 +403,19 @@ object CarNotifications {
             messages = messages,
             time = messages.lastOrNull()?.time?.takeIf { it > 0 } ?: sbn.postTime,
             avatar = n.getLargeIcon()?.let { iconBitmap(service, it) },
+            reply = replyAction(n),
         )
+    }
+
+    /**
+     * The action that takes a typed answer: the one marked as Reply, else any with a free text field; also among the
+     * watch's actions, where some apps put it.
+     */
+    private fun replyAction(n: Notification): Notification.Action? {
+        val actions = n.actions.orEmpty().toList() + runCatching { Notification.WearableExtender(n).actions }.getOrDefault(emptyList())
+        fun typed(a: Notification.Action) = a.actionIntent != null && a.remoteInputs.orEmpty().any { it.allowFreeFormInput }
+        return actions.firstOrNull { it.semanticAction == Notification.Action.SEMANTIC_ACTION_REPLY && typed(it) }
+            ?: actions.firstOrNull(::typed)
     }
 
     /** Silent and minimized notifications (promotions, sync status...) stay off the car screen. */

@@ -13,6 +13,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.simoneluconi.betterauto.R
 import com.simoneluconi.betterauto.home.CalendarEvents
 import com.simoneluconi.betterauto.home.PhoneCalendar
+import com.simoneluconi.betterauto.settings.ActionSetting
 import com.simoneluconi.betterauto.settings.AppsSetting
 import com.simoneluconi.betterauto.settings.CalendarsSetting
 import com.simoneluconi.betterauto.settings.ChoiceSetting
@@ -62,7 +63,7 @@ fun settingValue(item: SettingItem, settings: LauncherSettings): String? = when 
         val context = LocalContext.current
         stringResource(item.summary, currentHome(settings).mains.joinToString(", ") { HomeWidgets.label(context, it) })
     }
-    is PhoneNote -> null
+    is PhoneNote, is ActionSetting -> null
 }
 
 @Composable

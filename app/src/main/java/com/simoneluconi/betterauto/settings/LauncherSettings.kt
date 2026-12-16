@@ -90,13 +90,6 @@ enum class UiSize(val scale: Double) { SMALLER(0.9), AUTO(1.0), LARGER(1.1), LAR
 enum class AppFullscreenMode { WHEN_CHOSEN, PER_APP, ALWAYS }
 
 /**
- * The space the car's touches are read in: the touchscreen the car declares, the video picture (adapters that declare
- * the car's screen but send the picture's), the visible part's own pixels (adapters that declare the picture but send
- * the part they show), or Auto: the declared one until a touch shows otherwise, remembered per car (car/TouchSpace).
- */
-enum class TouchMapping { AUTO, DECLARED, PICTURE, VISIBLE }
-
-/**
  * Launcher preferences, persisted so the car screen comes back exactly as it was left.
  * Every setter saves immediately.
  */
@@ -126,13 +119,39 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
         prefs.edit { for (key in OLD_HOME_KEYS) remove(key) }
     }
 
+    private val _homePerCar = MutableStateFlow(prefs.getBoolean(KEY_HOME_PER_CAR, false))
+    /** Each car keeps its own home (and the phone edits the last car's); otherwise one per kind of screen. */
+    val homePerCar: StateFlow<Boolean> = _homePerCar
+
+    /** The car the homes are kept for when [homePerCar]: the last one connected (make, model, head unit). */
+    private var homeCar: String? = prefs.getString(KEY_HOME_CAR, null)
+
     private val _homes = ScreenShape.entries.associateWith { MutableStateFlow(loadHome(it)) }
 
     /**
      * The home's widgets for each kind of car screen, as the driver arranged them: a car with the other kind of
      * screen has its own, so changing car doesn't upset either. One never arranged follows the other, turned.
+     * With [homePerCar], the same for each car; a car's home never arranged starts as the shared one.
      */
     fun home(shape: ScreenShape): StateFlow<HomeArrangement> = _homes.getValue(shape)
+
+    fun setHomePerCar(value: Boolean) {
+        _homePerCar.value = value
+        prefs.edit { putBoolean(KEY_HOME_PER_CAR, value) }
+        reloadHomes()
+    }
+
+    /** A session started with [car]: with a home per car, its own comes up. */
+    fun setHomeCar(car: String) {
+        if (car == homeCar) return
+        homeCar = car
+        prefs.edit { putString(KEY_HOME_CAR, car) }
+        if (_homePerCar.value) reloadHomes()
+    }
+
+    private fun reloadHomes() {
+        for (shape in ScreenShape.entries) _homes.getValue(shape).value = loadHome(shape)
+    }
 
     private val _homeShape = MutableStateFlow(enumOf(KEY_HOME_SHAPE, ScreenShape.LANDSCAPE))
     /** The kind of screen of the last car: what the phone edits first. */
@@ -272,6 +291,29 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
     /** Show notifications from group chats. */
     val notificationGroups: StateFlow<Boolean> = _notificationGroups
 
+    private val _quickReplies = MutableStateFlow(prefs.getString(KEY_QUICK_REPLIES, null)?.split('\n')?.filter { it.isNotBlank() })
+    /**
+     * The quick replies offered in an opened notification, in the driver's order; null while never changed: then the
+     * defaults of the phone's language (`R.array.quick_replies_default`), which follow it.
+     */
+    val quickReplies: StateFlow<List<String>?> = _quickReplies
+
+    /** One reply per line: a line break typed in one is a space. Null puts the defaults back. */
+    fun setQuickReplies(value: List<String>?) {
+        val clean = value?.map { it.replace('\n', ' ').trim() }?.filter { it.isNotEmpty() }?.distinct()
+        _quickReplies.value = clean
+        prefs.edit { if (clean == null) remove(KEY_QUICK_REPLIES) else putString(KEY_QUICK_REPLIES, clean.joinToString("\n")) }
+    }
+
+    private val _replyDictation = MutableStateFlow(prefs.getBoolean(KEY_REPLY_DICTATION, true))
+    /** A dictated reply offered beside the quick replies (where the phone can recognize speech). */
+    val replyDictation: StateFlow<Boolean> = _replyDictation
+
+    fun setReplyDictation(value: Boolean) {
+        _replyDictation.value = value
+        prefs.edit { putBoolean(KEY_REPLY_DICTATION, value) }
+    }
+
     private val _notificationApps = MutableStateFlow(loadList(KEY_NOTIF_APPS))
     /** Apps that sent notifications, so they can be filtered. */
     val notificationApps: StateFlow<List<String>> = _notificationApps
@@ -404,11 +446,15 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
 
     fun setPhoneAppFullscreen(value: AppFullscreenMode) = saveEnum(KEY_PHONE_APP_FULLSCREEN, value, _phoneAppFullscreen)
 
-    private val _touchMapping = MutableStateFlow(enumOf(KEY_TOUCH_MAPPING, TouchMapping.AUTO))
-    /** How the car's touch coordinates are read, see [TouchMapping]. */
-    val touchMapping: StateFlow<TouchMapping> = _touchMapping
-
-    fun setTouchMapping(value: TouchMapping) = saveEnum(KEY_TOUCH_MAPPING, value, _touchMapping)
+    /**
+     * The "Touch position" picked by hand before the touch calibration replaced it (DECLARED, PICTURE or VISIBLE; AUTO
+     * when left alone), handed over once: the projection keeps it as the car's calibration.
+     */
+    fun takeOldTouchMapping(): String? {
+        val old = prefs.getString(KEY_TOUCH_MAPPING, null) ?: return null
+        prefs.edit { remove(KEY_TOUCH_MAPPING) }
+        return old
+    }
 
     private val _phoneFullscreenApps = MutableStateFlow(loadList(KEY_PHONE_FULLSCREEN_APPS))
     /** Phone apps last put on the whole screen from their panel, for [AppFullscreenMode.PER_APP]. */
@@ -647,14 +693,24 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
         prefs.edit { putString(key, value.name) }
     }
 
-    private fun homeKey(shape: ScreenShape) = "home_${shape.name.lowercase()}"
+    /** The shared home of a kind of screen. */
+    private fun sharedHomeKey(shape: ScreenShape) = "home_${shape.name.lowercase()}"
+
+    /** Where the home in use is kept: the car's own with a home per car (the car hashed: no names in the keys). */
+    private fun homeKey(shape: ScreenShape): String {
+        val car = homeCar?.takeIf { _homePerCar.value } ?: return sharedHomeKey(shape)
+        return "home_car_${Integer.toHexString(car.hashCode())}_${shape.name.lowercase()}"
+    }
 
     private fun homeAreaKey(shape: ScreenShape) = "home_area_${shape.name.lowercase()}"
 
-    private fun loadHome(shape: ScreenShape): HomeArrangement =
-        HomeArrangement.decode(prefs.getString(homeKey(shape), null))
-            ?: ScreenShape.entries.filter { it != shape }.firstNotNullOfOrNull { HomeArrangement.decode(prefs.getString(homeKey(it), null)) }?.turned()
-            ?: HomeArrangement.default(shape)
+    // This kind of screen, else the other turned; for a car's own, then the shared ones the same way
+    private fun loadHome(shape: ScreenShape): HomeArrangement {
+        val others = ScreenShape.entries.filter { it != shape }
+        fun from(key: (ScreenShape) -> String) = HomeArrangement.decode(prefs.getString(key(shape), null))
+            ?: others.firstNotNullOfOrNull { HomeArrangement.decode(prefs.getString(key(it), null)) }?.turned()
+        return from(::homeKey) ?: from(::sharedHomeKey) ?: HomeArrangement.default(shape)
+    }
 
     private fun loadHomeArea(shape: ScreenShape): Pair<Float, Float> {
         val saved = prefs.getString(homeAreaKey(shape), null)?.split(",")?.mapNotNull { it.toFloatOrNull() }
@@ -679,6 +735,8 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
         private const val KEY_DRIVER_SIDE = "driver_side"
         private const val KEY_UI_SIZE = "ui_size"
         private const val KEY_HOME_SHAPE = "home_shape"
+        private const val KEY_HOME_PER_CAR = "home_per_car"
+        private const val KEY_HOME_CAR = "home_car"
         private val OLD_HOME_KEYS = listOf("home_layout", "home_split", "home_split_side", "home_stacks", "home_widgets", "widgets")
         private const val KEY_SECTION = "section"
         private const val KEY_START_HOME = "start_on_home"
@@ -724,6 +782,8 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
         private const val KEY_SHOW_BATTERY = "show_battery"
 
         private const val KEY_NOTIF_GROUPS = "notification_groups"
+        private const val KEY_QUICK_REPLIES = "quick_replies"
+        private const val KEY_REPLY_DICTATION = "reply_dictation"
         private const val KEY_NOTIF_APPS = "notification_apps"
         private const val KEY_NOTIF_HIDDEN = "notification_hidden_apps"
         private const val KEY_HIDDEN_CALENDARS = "hidden_calendars"

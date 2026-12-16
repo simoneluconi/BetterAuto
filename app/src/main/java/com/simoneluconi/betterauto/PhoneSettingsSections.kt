@@ -49,6 +49,8 @@ object PhoneSettingsSections {
         Section("voice_language", SettingsCategory.VOICE, R.string.language_voice, R.string.settings_voice_language_desc,
             summary = { voiceLanguageSummary() }) { VoiceLanguageSettings() },
         Section("formats", SettingsCategory.VEHICLE, R.string.language_formats, R.string.settings_formats_desc) { FormatSettings() },
+        Section("quick_replies", SettingsCategory.NOTIFICATIONS, R.string.settings_quick_replies, R.string.settings_quick_replies_desc,
+            summary = { quickRepliesSummary() }) { QuickRepliesPhoneSettings() },
         // VW group cars only
         Section("exlap", SettingsCategory.VEHICLE, R.string.exlap_title, R.string.settings_exlap_desc, more = true,
             summary = { exlapSummary() }) { ExlapPhoneSettings() },

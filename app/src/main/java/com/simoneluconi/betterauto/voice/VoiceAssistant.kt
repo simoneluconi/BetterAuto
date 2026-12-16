@@ -2,12 +2,10 @@ package com.simoneluconi.betterauto.voice
 
 import android.content.Context
 import android.content.Intent
-import android.media.AudioFormat
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.speech.RecognitionListener
@@ -38,10 +36,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import java.io.FileOutputStream
 import java.util.Locale
-import java.util.concurrent.LinkedBlockingQueue
-import kotlin.concurrent.thread
 
 sealed interface VoiceState {
     data object Idle : VoiceState
@@ -74,7 +69,7 @@ object VoiceAssistant {
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var recognizer: SpeechRecognizer? = null
-    private var feed: LinkedBlockingQueue<ByteArray>? = null
+    private var feed: CarMicPipe? = null
     private var contacts: List<Contact> = emptyList()
     private var parser = CommandParser(emptyList())
     private var resumeMusic = false
@@ -119,6 +114,8 @@ object VoiceAssistant {
         appContext = context.applicationContext
         val settings = LauncherSettings.get(appContext)
         if (!settings.voiceEnabled.value) return
+        // One recognizer and one car microphone at a time: the voice key wins over a reply being dictated
+        Dictation.cancel()
         main.removeCallbacks(backToIdle)
         search?.cancel()
         search = null
@@ -191,34 +188,8 @@ object VoiceAssistant {
 
     /** The car's microphone through a pipe, in its own format; false if the car has none. */
     private fun attachCarMicrophone(intent: Intent): Boolean {
-        val format = CarMicrophone.format.value ?: return false
-        val (read, write) = ParcelFileDescriptor.createPipe()
-        val queue = LinkedBlockingQueue<ByteArray>()
-        if (!CarMicrophone.start { pcm -> queue.offer(pcm) }) {
-            read.close()
-            write.close()
-            return false
-        }
-        feed = queue
-        intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, read)
-        intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, format.channels)
-        intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
-        intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, format.sampleRate)
-        // The connection's thread must never wait on the recognizer: a queue and a writer of our own
-        thread(name = "VoiceFeed") {
-            runCatching {
-                FileOutputStream(write.fileDescriptor).use { out ->
-                    while (true) {
-                        val chunk = queue.take()
-                        if (chunk.isEmpty()) break
-                        out.write(chunk)
-                    }
-                }
-            }
-            runCatching { write.close() }
-            runCatching { read.close() }
-        }
-        return true
+        feed = CarMicPipe.attach(intent)
+        return feed != null
     }
 
     private val listener = object : RecognitionListener {
@@ -534,8 +505,8 @@ object VoiceAssistant {
         }
         recognizer = null
         request = null
-        CarMicrophone.stop()
-        feed?.offer(ByteArray(0))
+        // Stops the car's microphone too, as before when no pipe was open
+        feed?.close() ?: CarMicrophone.stop()
         feed = null
     }
 

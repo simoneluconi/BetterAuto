@@ -38,6 +38,7 @@ import com.simoneluconi.betterauto.settings.ScreenShape
 import com.simoneluconi.betterauto.settings.WidgetChoice
 import com.simoneluconi.betterauto.settings.LauncherSettings
 import com.simoneluconi.betterauto.settings.MicSource
+import com.simoneluconi.betterauto.voice.Dictation
 import com.simoneluconi.betterauto.voice.VoiceAssistant
 import com.simoneluconi.betterauto.voice.VoiceState
 import com.simoneluconi.betterauto.settings.RailLayout
@@ -110,6 +111,7 @@ import kotlin.concurrent.thread
  *                            "default" resets it; "saved:<form>" puts back a saved one as it was (sizes too: the
  *                            form of the "Debug: home" log line). For the last car's kind of screen, or --es homeShape portrait
  *                            (landscape); opens the home screen
+ *   ... --es homeCar "Make|Model"  pretend the session's car is this one (for "Home screen kept: per car")
  *   ... --ez widgetDemo true pretend calendar events and favorites in the home widgets (false = the phone's own)
  *   ... --ez musicPanel true music section with the library panel (false = full-screen player)
  *   ... --es call ringing    pretend call: ringing, dialing, active, holding, ended or off; it also goes to the
@@ -119,7 +121,13 @@ import kotlin.concurrent.thread
  *   ... --es notify "Text"   pretend message (add --es from "Name" and --ez group true for a group chat)
  *   ... --ez demo true       show only pretend notifications (screenshots without personal data)
  *   ... --ez clearDemo true  remove the pretend notifications
+ *   ... --es dictation "heard:Text"  a dictated reply's step for the newest notification, nothing spoken
+ *                            ("listening:Text", "failed", "off")
  *   ... --ez touchscreen false  pretend the car has no touchscreen (knob only: phone apps get the pointer mode)
+ *   ... --es touchDeclared 1920x1080  pretend the car declared this touchscreen: the touches below are sent with it,
+ *                            raw (an adapter's way: e.g. visible-part pixels with a frame-sized touchscreen);
+ *                            "off" back to the video size. --ez calibrate true starts the touch calibration
+ *                            (a session started with such a touchscreen offers it by itself: rebuild the video)
  *   ... --es motion moving   pretend the car moves ("standing" stands, "off" back to what the car says): the
  *                            car settings and the edit modes are only there while it stands
  *   ... --es vehicle demo    pretend car data on the vehicle screen ("off" clears it, "diagnostics" opens the codes);
@@ -380,6 +388,10 @@ class DebugInputReceiver : BroadcastReceiver() {
                 settings.setRailLayout(RailLayout.Default.map { d -> changes.firstOrNull { it.item == d.item } ?: d })
             }
         }
+        intent.getStringExtra("homeCar")?.let { car ->
+            LauncherSettings.get(context).setHomeCar(car)
+            EventLog.log("Debug: the car for the home is now another one")
+        }
         intent.getStringExtra("home")?.let { spec ->
             val settings = LauncherSettings.get(context)
             val shape = intent.getStringExtra("homeShape")?.let { name -> ScreenShape.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } }
@@ -427,6 +439,13 @@ class DebugInputReceiver : BroadcastReceiver() {
             CarState.touchscreen.value = intent.getBooleanExtra("touchscreen", true)
             EventLog.log("Debug: the car has ${if (CarState.touchscreen.value) "a" else "no"} touchscreen")
         }
+        intent.getStringExtra("touchDeclared")?.let { spec ->
+            val size = spec.split('x').mapNotNull { it.trim().toIntOrNull() }.takeIf { it.size == 2 }
+            touchDeclared = size?.let { it[0] to it[1] }
+            Projection.active?.let { it.touchscreen = touchDeclared ?: (CarState.video.value.width to CarState.video.value.height) }
+            EventLog.log("Debug: touches sent with a ${touchDeclared?.let { "${it.first}x${it.second}" } ?: "video-sized"} touchscreen")
+        }
+        if (intent.getBooleanExtra("calibrate", false)) Projection.active?.calibrate()
         intent.getStringExtra("mapDrive")?.let { spec ->
             val p = spec.split(',').mapNotNull { it.trim().toDoubleOrNull() }
             when {
@@ -490,6 +509,18 @@ class DebugInputReceiver : BroadcastReceiver() {
         intent.getStringExtra("notify")?.let { text ->
             CarNotifications.simulate(intent.getStringExtra("from") ?: "Giulia", text, intent.getBooleanExtra("group", false))
         }
+        // A dictated reply's steps for the newest notification, without speaking
+        intent.getStringExtra("dictation")?.let { spec ->
+            val owner = CarNotifications.all.value.firstOrNull()?.key ?: return@let
+            Dictation.preview(
+                when {
+                    spec.startsWith("heard:") -> Dictation.State.Heard(owner, spec.removePrefix("heard:"))
+                    spec.startsWith("listening:") -> Dictation.State.Listening(owner, spec.removePrefix("listening:"), 0.6f)
+                    spec == "failed" -> Dictation.State.Failed(owner, R.string.reply_dictation_nothing)
+                    else -> Dictation.State.Idle
+                }
+            )
+        }
         intent.getStringExtra("screen")?.let { CarState.simulatedScreen.value = it.takeUnless { s -> s == "off" } }
         smartHome(context, intent)
 
@@ -543,7 +574,7 @@ class DebugInputReceiver : BroadcastReceiver() {
                 fun send(action: PointerAction) = projection.dispatchTouch(
                     TouchEvent.newBuilder().setAction(action).setActionIndex(0)
                         .addPointerData(TouchEvent.Pointer.newBuilder().setX(x).setY(y).setPointerId(0)).build(),
-                    video.width, video.height,
+                    touchDeclared?.first ?: video.width, touchDeclared?.second ?: video.height,
                 )
                 send(PointerAction.ACTION_DOWN)
                 Thread.sleep(LONG_TOUCH_MS)
@@ -560,7 +591,7 @@ class DebugInputReceiver : BroadcastReceiver() {
                 fun send(action: PointerAction, x: Int, y: Int) = projection.dispatchTouch(
                     TouchEvent.newBuilder().setAction(action).setActionIndex(0)
                         .addPointerData(TouchEvent.Pointer.newBuilder().setX(x).setY(y).setPointerId(0)).build(),
-                    video.width, video.height,
+                    touchDeclared?.first ?: video.width, touchDeclared?.second ?: video.height,
                 )
                 send(PointerAction.ACTION_DOWN, x1, y1)
                 if (p.size == 4) {
@@ -639,6 +670,10 @@ class DebugInputReceiver : BroadcastReceiver() {
     }
 
     private companion object {
+        /** The touchscreen the debug touches pretend the car declared (null: the video's size). */
+        @Volatile
+        var touchDeclared: Pair<Int, Int>? = null
+
         const val LONG_KEY_MS = 800
         const val LONG_TOUCH_MS = 900L
         const val TOUCH_DRAG_STEPS = 20

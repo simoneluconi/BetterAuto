@@ -66,6 +66,7 @@ import com.simoneluconi.betterauto.settings.AppsSetting
 import com.simoneluconi.betterauto.settings.CalendarsSetting
 import com.simoneluconi.betterauto.settings.ChoiceSetting
 import com.simoneluconi.betterauto.settings.LauncherSettings
+import com.simoneluconi.betterauto.settings.ActionSetting
 import com.simoneluconi.betterauto.settings.ListSetting
 import com.simoneluconi.betterauto.settings.MutedChatsSetting
 import com.simoneluconi.betterauto.settings.PhoneNote
@@ -352,6 +353,30 @@ private fun SettingRow(item: SettingItem, settings: LauncherSettings, focus: Mod
         is RailLayoutSetting -> LinkRow(R.string.settings_arrange_bar, item, settings, focus, note) { BarEditor.open(null) }
         is ListSetting -> LinkRow(item.title, item, settings, focus, note) { openList(item) }
         is PhoneNote -> NoteRow(item, note)
+        is ActionSetting -> ActionRow(item, focus, note)
+    }
+}
+
+/** A setting that is an action: the whole row is its button, the button's word on the right as a pill. */
+@Composable
+private fun ActionRow(item: ActionSetting, focus: Modifier, note: String?) {
+    val colors = LocalCarColors.current
+    val context = LocalContext.current
+    val text = stringResource(item.title)
+    val button = stringResource(item.button)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(focus)
+            .carClickable(RowShape, stringResource(R.string.settings_option, text, button)) { item.run(context, SettingsSurface.CAR) }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        TitleBlock(text, stringResource(item.description), note, Modifier.weight(1f))
+        Box(Modifier.background(colors.surface2, CircleShape).padding(horizontal = 22.dp, vertical = 12.dp)) {
+            CarLabel(button, 19.sp, colors.text, weight = FontWeight.Bold)
+        }
     }
 }
 

@@ -32,6 +32,7 @@ import com.simoneluconi.betterauto.car.CarState
 import com.simoneluconi.betterauto.car.VehicleData
 import com.simoneluconi.betterauto.car.VehicleInfo
 import com.simoneluconi.betterauto.projection.Projection
+import com.simoneluconi.betterauto.settings.LauncherSettings
 import com.simoneluconi.betterauto.transport.Transport
 import java.io.Closeable
 import java.io.IOException
@@ -195,6 +196,8 @@ class AapSession(
         projection.headUnit = "${hu.headUnitMake}|${hu.headUnitModel}|${hu.headUnitSoftwareVersion}"
         // So is whether its day/night signal can be believed
         CarState.headUnit.value = projection.headUnit
+        // The car whose own home comes up, if the driver keeps one per car (not by software: an update keeps it)
+        LauncherSettings.get(projection.context).setHomeCar(listOf(hu.make, hu.model, hu.year, hu.headUnitMake, hu.headUnitModel).joinToString("|"))
         // Right-hand drive puts the bar and the big home widget on the right
         CarState.driverOnRight.value = when {
             !response.hasDriverPosition() -> null
@@ -306,6 +309,8 @@ class AapSession(
             EventLog.log("    touchscreen: ${touchscreen?.width}x${touchscreen?.height}")
             // Units without one report none, or one with no size ("nullxnull" on Harman MMX2)
             CarState.touchscreen.value = touchscreen != null && touchscreen.width > 0 && touchscreen.height > 0
+            // For the touch calibration, offered as the picture starts
+            projection.touchscreen = if (CarState.touchscreen.value) touchscreen!!.width to touchscreen.height else 0 to 0
             // A touchpad instead of (or beside) a touchscreen: its events are not handled yet, logged to learn them
             service.inputSourceService.touchpadList.forEach { pad ->
                 EventLog.log(

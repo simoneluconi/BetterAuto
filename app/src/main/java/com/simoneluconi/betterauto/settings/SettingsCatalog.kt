@@ -4,11 +4,14 @@ import androidx.annotation.StringRes
 import com.simoneluconi.betterauto.EventLog
 import android.content.Context
 import com.simoneluconi.betterauto.R
+import com.simoneluconi.betterauto.car.CarState
 import com.simoneluconi.betterauto.car.TemperatureUnit
 import com.simoneluconi.betterauto.car.UnitSystem
 import com.simoneluconi.betterauto.media.MediaApps
 import com.simoneluconi.betterauto.projection.PhoneAppChoices
 import com.simoneluconi.betterauto.projection.PhoneAppDisplay
+import com.simoneluconi.betterauto.projection.Projection
+import com.simoneluconi.betterauto.projection.TouchMemory
 import android.os.Build
 import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalTime
@@ -285,6 +288,29 @@ class PhoneNote(
     widget: WidgetType? = null,
 ) : SettingItem(key, category, title, description, more = false, CarOnly, widget)
 
+/**
+ * A button that does something once (calibrate the car's touch, forget the calibrations) where it can be done
+ * ([surfaces]); hidden while [available] says it doesn't apply (a car without a touchscreen has nothing to calibrate).
+ */
+class ActionSetting(
+    key: String,
+    category: SettingsCategory,
+    @StringRes title: Int,
+    @StringRes description: Int,
+    /** The button's word, e.g. "Calibrate". */
+    @param:StringRes val button: Int,
+    /** What the button says once done, until the page is left. */
+    @param:StringRes val done: Int,
+    surfaces: Set<SettingsSurface>,
+    val available: () -> Boolean = { true },
+    private val action: (Context) -> Unit,
+) : SettingItem(key, category, title, description, more = false, surfaces, widget = null) {
+    fun run(context: Context, from: SettingsSurface) {
+        EventLog.log("Setting $key: done (from ${from.name.lowercase()})")
+        action(context)
+    }
+}
+
 object SettingsCatalog {
     private val onOff = listOf(SettingOption(false, R.string.option_off), SettingOption(true, R.string.option_on))
 
@@ -305,6 +331,11 @@ object SettingsCatalog {
             { it.startOnHome }, LauncherSettings::setStartOnHome,
         ),
         WidgetSlotsSetting("home_widgets", home, R.string.settings_home_widgets, R.string.settings_home_widgets_desc, R.string.settings_home_widgets_summary),
+        ChoiceSetting(
+            "home_per_car", home, R.string.settings_home_per_car, R.string.settings_home_per_car_desc,
+            listOf(SettingOption(false, R.string.option_home_per_screen), SettingOption(true, R.string.option_home_per_car)),
+            { it.homePerCar }, LauncherSettings::setHomePerCar, more = true,
+        ),
         CalendarsSetting(
             "widget_calendars", home, R.string.settings_widget_calendars, R.string.settings_widget_calendars_desc,
             R.string.settings_shown_summary,
@@ -424,6 +455,12 @@ object SettingsCatalog {
             { it.notificationHiddenApps }, listedMeansSelected = false, LauncherSettings::toggleNotificationApp,
         ),
         MutedChatsSetting("muted_chats", notifications, R.string.settings_muted_chats, R.string.settings_muted_chats_desc, R.string.settings_muted_summary),
+        // Quick replies: written and ordered on the phone (typing), offered in every opened chat notification
+        PhoneNote("quick_replies_note", notifications, R.string.settings_quick_replies, R.string.settings_quick_replies_car_desc),
+        ChoiceSetting(
+            "reply_dictation", notifications, R.string.settings_reply_dictation, R.string.settings_reply_dictation_desc, onOff,
+            { it.replyDictation }, LauncherSettings::setReplyDictation,
+        ),
         ChoiceSetting(
             "contact_names", notifications, R.string.settings_contact_names, R.string.settings_contact_names_desc,
             listOf(
@@ -575,22 +612,25 @@ object SettingsCatalog {
             "unknown_audio", SettingsCategory.ADVANCED, R.string.settings_unknown_audio, R.string.settings_unknown_audio_desc, onOff,
             { it.unknownAudio }, LauncherSettings::setUnknownAudio,
         ),
-        ChoiceSetting(
-            "touch_mapping", SettingsCategory.ADVANCED, R.string.settings_touch_mapping, R.string.settings_touch_mapping_desc,
-            listOf(
-                SettingOption(TouchMapping.AUTO, R.string.option_auto),
-                SettingOption(TouchMapping.DECLARED, R.string.option_touch_declared),
-                SettingOption(TouchMapping.PICTURE, R.string.option_touch_picture),
-                SettingOption(TouchMapping.VISIBLE, R.string.option_touch_visible),
-            ),
-            { it.touchMapping }, LauncherSettings::setTouchMapping,
-        ),
+        // The car's touch: calibrated on its screen, forgotten from the phone (when taps went wrong even there)
+        ActionSetting(
+            "touch_calibrate", SettingsCategory.ADVANCED, R.string.settings_touch_calibrate, R.string.settings_touch_calibrate_desc,
+            R.string.action_calibrate, R.string.action_calibrate, setOf(SettingsSurface.CAR),
+            available = { CarState.touchscreen.value },
+        ) { Projection.active?.calibrate() },
+        ActionSetting(
+            "touch_forget", SettingsCategory.ADVANCED, R.string.settings_touch_forget, R.string.settings_touch_forget_desc,
+            R.string.action_forget, R.string.action_forgotten, setOf(SettingsSurface.PHONE),
+        ) { context ->
+            TouchMemory(context).forget()
+            Projection.active?.forgetTouches()
+        },
         ChoiceSetting("debug_overlay", SettingsCategory.ADVANCED, R.string.settings_debug, R.string.settings_debug_desc, onOff, { it.debugOverlay }, LauncherSettings::setDebugOverlay),
     )
 
     /** A category's settings on one surface, in the catalog's order. */
     fun items(category: SettingsCategory, surface: SettingsSurface): List<SettingItem> =
-        all.filter { it.category == category && surface in it.surfaces }
+        all.filter { it.category == category && surface in it.surfaces && (it !is ActionSetting || it.available()) }
 
     /** The categories with something to show in the car. */
     fun carCategories(): List<SettingsCategory> = SettingsCategory.entries.filter { items(it, SettingsSurface.CAR).isNotEmpty() }

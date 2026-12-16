@@ -179,10 +179,17 @@
     <string name="option_celsius">°C</string>
     <string name="option_fahrenheit">°F</string>
     <string name="settings_debug">Debug overlay</string>
-    <string name="settings_touch_mapping">Touch position</string>
-    <string name="option_touch_declared">Car\'s screen</string>
-    <string name="option_touch_picture">Picture</string>
-    <string name="option_touch_visible">Visible part</string>
+    <string name="settings_touch_calibrate">Calibrate touch</string>
+    <string name="settings_touch_forget">Forget touch calibrations</string>
+    <string name="action_calibrate">Calibrate</string>
+    <string name="action_forget">Forget</string>
+    <string name="action_forgotten">Forgotten</string>
+    <string name="calibration_title">Touch calibration</string>
+    <string name="calibration_text">Tap the center of the highlighted circle (%1$d of %2$d), so taps land where you touch.</string>
+    <string name="calibration_again">Those taps didn\'t match the circles. Tap the highlighted circle again (%1$d of %2$d).</string>
+    <string name="calibration_skip">Skip</string>
+    <string name="calibration_skip_hint">Touch can\'t reach this button: skip with the knob or the Back key.</string>
+    <string name="calibration_done">Touch calibrated</string>
     <string name="settings_bar_apps">Apps in the bar</string>
     <string name="settings_option">%1$s: %2$s</string>
     <string name="option_auto">Auto</string>
@@ -598,6 +605,9 @@
     <string name="weather_style">Style</string>
     <string name="weather_change">Change its settings</string>
     <string name="settings_start_section">When the car connects, open</string>
+    <string name="settings_home_per_car">Home screen kept</string>
+    <string name="option_home_per_screen">Per kind of screen</string>
+    <string name="option_home_per_car">Per car</string>
     <string name="option_start_last">Where I left off</string>
     <string name="option_start_home">Home</string>
     <string name="settings_when_stopped">Settings are available when the car is stopped</string>
@@ -776,6 +786,7 @@
     <string name="settings_list_none">None</string>
     <string name="settings_start_section_desc">Where I left off: the section you were in last time. Home: always the home screen.</string>
     <string name="settings_home_widgets_desc">How many widgets the home screen shows, where each one goes and how big it is. Landscape and portrait car screens each keep their own.</string>
+    <string name="settings_home_per_car_desc">Per kind of screen: one home for landscape car screens and one for portrait, whatever the car. Per car: each car keeps its own, starting from the shared one; the phone changes the last car\'s.</string>
     <string name="home_phone_hint">Tap a place to choose its widgets. Hold one and drag it onto another to swap them, or onto a + to put it beside one or on a line of its own. Drag the lines between them to make them bigger or smaller.</string>
     <string name="home_split_reset">Same sizes</string>
     <string name="home_reset_layout">Back to the default home</string>
@@ -841,7 +852,8 @@
     <string name="settings_engine_light_desc">A warning light in the top bar while the car reports fault codes; a tap shows them with their meaning.</string>
     <string name="settings_smart_home_car_desc">Connect your smart home and choose its devices in the BetterAuto app on the phone.</string>
     <string name="settings_debug_desc">Technical details over the car screen (frame rate, connection, audio), for troubleshooting.</string>
-    <string name="settings_touch_mapping_desc">How the car\'s touches are read. Auto works it out (some adapters state one size but send their touches in another) and remembers it per car. Change it only if taps land off target.</string>
+    <string name="settings_touch_calibrate_desc">Two circles to tap, so taps land where you touch. Asked once by itself of cars whose screen leaves a doubt; do it again if taps land off target.</string>
+    <string name="settings_touch_forget_desc">For when taps in the car land off target even in the settings: every car is worked out again, and asked for a calibration where needed, at the next connection.</string>
     <string name="settings_weather_desc">Which weather app\'s widget the car shows. Auto picks one by itself.</string>
     <string name="settings_voice_language_desc">The language voice commands are heard and answered in. Auto: among the phone\'s languages, the one of the SIM\'s country.</string>
     <string name="settings_formats_desc">How dates, times and numbers are written in the car. Auto: the phone\'s language for the SIM\'s country.</string>
@@ -922,4 +934,41 @@
     <string name="now_playing_open">Open the music: %1$s</string>
     <string name="settings_clock_sky">Sky in the clock</string>
     <string name="settings_clock_sky_desc">The clock widget\'s background follows the time of day, with the sun or the moon. Off: a plain card.</string>
+    <!-- Quick replies to notifications -->
+    <string-array name="quick_replies_default">
+        <item>OK</item>
+        <item>👍</item>
+        <item>No</item>
+        <item>I’m driving, I’ll call you back</item>
+        <item>On my way</item>
+    </string-array>
+    <string name="notif_you">You</string>
+    <plurals name="notif_messages">
+        <item quantity="one">%1$d message</item>
+        <item quantity="other">%1$d messages</item>
+    </plurals>
+    <string name="reply_dictate">Dictate</string>
+    <string name="reply_dictate_again">Again</string>
+    <string name="reply_listening_to">Speak your reply to %1$s</string>
+    <string name="reply_heard_for">Your reply to %1$s</string>
+    <string name="reply_send">Send</string>
+    <string name="reply_cancel">Cancel</string>
+    <string name="reply_sending_to">Sending to %1$s</string>
+    <string name="reply_sent_to">Sent to %1$s</string>
+    <string name="reply_not_sent">Not sent</string>
+    <string name="reply_failed">%1$s didn\'t take the reply</string>
+    <string name="reply_dictation_title">Dictation</string>
+    <string name="reply_dictation_nothing">Nothing heard</string>
+    <string name="settings_quick_replies">Quick replies</string>
+    <string name="settings_quick_replies_desc">Offered in an opened chat notification in the car, in this order: tap one to change it, drag it by its handle to move it. A reply goes 3 seconds after it is picked, with Cancel until then.</string>
+    <string name="settings_quick_replies_car_desc">Short answers offered in an opened chat notification. Written and put in order on the phone.</string>
+    <string name="settings_quick_replies_summary">%1$d replies</string>
+    <string name="settings_reply_dictation">Dictated replies</string>
+    <string name="settings_reply_dictation_desc">Dictate beside the quick replies: what you say is written and shown, and goes only when you press Send. Off: no Dictate button.</string>
+    <string name="quick_replies_hint">Reply</string>
+    <string name="quick_replies_new">New reply</string>
+    <string name="quick_replies_add">Add the reply</string>
+    <string name="quick_replies_save">Save the reply</string>
+    <string name="quick_replies_remove">Remove the reply</string>
+    <string name="quick_replies_restore">Back to the default replies</string>
 </resources>

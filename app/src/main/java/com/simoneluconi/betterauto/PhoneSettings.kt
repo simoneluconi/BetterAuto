@@ -57,6 +57,7 @@ import com.simoneluconi.betterauto.settings.LauncherSettings
 import com.simoneluconi.betterauto.settings.ListSetting
 import com.simoneluconi.betterauto.settings.MutedChatsSetting
 import com.simoneluconi.betterauto.settings.PhoneNote
+import com.simoneluconi.betterauto.settings.ActionSetting
 import com.simoneluconi.betterauto.settings.RailLayoutSetting
 import com.simoneluconi.betterauto.settings.RailSlot
 import com.simoneluconi.betterauto.settings.SettingItem
@@ -264,6 +265,34 @@ private fun SettingRows(items: List<SettingItem>, settings: LauncherSettings, on
             is ChoiceSetting<*> -> if (item.isSwitch) PhoneSwitchRow(item, settings) else PhoneChoiceRow(item, settings)
             is ListSetting -> PhoneLinkRow(stringResource(item.title), stringResource(item.description), settingValue(item, settings), note) { onOpenList(item) }
             is PhoneNote -> Unit
+            is ActionSetting -> PhoneActionRow(item, note)
+        }
+    }
+}
+
+/** A setting that is an action: its button on the right, saying so once done. */
+@Composable
+private fun PhoneActionRow(item: ActionSetting, note: String?) {
+    val context = LocalContext.current
+    var done by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        PhoneTitleBlock(stringResource(item.title), stringResource(item.description), note, Modifier.weight(1f))
+        // A chip's pill: on the card's own color a plain one would not show
+        Box(
+            Modifier
+                .clip(RoundedCornerShape(50))
+                .background(LocalCarColors.current.surface2)
+                .clickable(enabled = !done) {
+                    item.run(context, SettingsSurface.PHONE)
+                    done = true
+                }
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+        ) {
+            CarLabel(stringResource(if (done) item.done else item.button), 15.sp, LocalCarColors.current.text, weight = FontWeight.Bold)
         }
     }
 }

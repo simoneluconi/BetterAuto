@@ -176,10 +176,17 @@
     <string name="option_celsius">°C</string>
     <string name="option_fahrenheit">°F</string>
     <string name="settings_debug">Overlay di debug</string>
-    <string name="settings_touch_mapping">Posizione del tocco</string>
-    <string name="option_touch_declared">Schermo dell\'auto</string>
-    <string name="option_touch_picture">Immagine</string>
-    <string name="option_touch_visible">Parte visibile</string>
+    <string name="settings_touch_calibrate">Calibra il tocco</string>
+    <string name="settings_touch_forget">Dimentica le calibrazioni del tocco</string>
+    <string name="action_calibrate">Calibra</string>
+    <string name="action_forget">Dimentica</string>
+    <string name="action_forgotten">Dimenticate</string>
+    <string name="calibration_title">Calibrazione del tocco</string>
+    <string name="calibration_text">Tocca il centro del cerchio evidenziato (%1$d di %2$d), così i tocchi arrivano dove tocchi.</string>
+    <string name="calibration_again">Quei tocchi non corrispondevano ai cerchi. Tocca di nuovo il cerchio evidenziato (%1$d di %2$d).</string>
+    <string name="calibration_skip">Salta</string>
+    <string name="calibration_skip_hint">Il tocco non raggiunge questo pulsante: salta con la manopola o il tasto Indietro.</string>
+    <string name="calibration_done">Tocco calibrato</string>
     <string name="settings_bar_apps">App nella barra</string>
     <string name="settings_option">%1$s: %2$s</string>
     <string name="option_auto">Automatico</string>
@@ -595,6 +602,9 @@
     <string name="weather_style">Stile</string>
     <string name="weather_change">Cambia impostazioni</string>
     <string name="settings_start_section">Quando l\'auto si collega, apri</string>
+    <string name="settings_home_per_car">Home ricordata</string>
+    <string name="option_home_per_screen">Per tipo di schermo</string>
+    <string name="option_home_per_car">Per auto</string>
     <string name="option_start_last">Dove ero rimasto</string>
     <string name="option_start_home">Home</string>
     <string name="settings_when_stopped">Le impostazioni sono disponibili a auto ferma</string>
@@ -773,6 +783,7 @@
     <string name="settings_list_none">Nessuna</string>
     <string name="settings_start_section_desc">Dove ero rimasto: la sezione dell\'ultima volta. Home: sempre la schermata Home.</string>
     <string name="settings_home_widgets_desc">Quanti widget mostra la schermata Home, dove va ognuno e quanto è grande. Gli schermi dell\'auto orizzontali e verticali hanno ciascuno la propria.</string>
+    <string name="settings_home_per_car_desc">Per tipo di schermo: una Home per gli schermi orizzontali e una per quelli verticali, qualunque sia l\'auto. Per auto: ogni auto ha la sua, che parte da quella comune; il telefono modifica quella dell\'ultima auto.</string>
     <string name="home_phone_hint">Tocca uno spazio per scegliere i suoi widget. Tienine premuto uno e trascinalo su un altro per scambiarli, o su un + per metterlo di fianco a uno o su una riga tutta sua. Trascina le linee tra i widget per allargarli o stringerli.</string>
     <string name="home_split_reset">Stesse dimensioni</string>
     <string name="home_reset_layout">Torna alla home iniziale</string>
@@ -839,7 +850,8 @@
     <string name="settings_engine_light_desc">Una spia nella barra in alto quando l\'auto segnala codici di guasto; con un tocco li mostra con il loro significato.</string>
     <string name="settings_smart_home_car_desc">Collega la tua casa intelligente e scegli i dispositivi nell\'app BetterAuto sul telefono.</string>
     <string name="settings_debug_desc">Dettagli tecnici sopra lo schermo dell\'auto (fotogrammi, connessione, audio), per trovare i problemi.</string>
-    <string name="settings_touch_mapping_desc">Come vengono letti i tocchi dell\'auto. Automatico lo capisce da solo (alcuni adattatori dichiarano una misura ma mandano i tocchi in un\'altra) e lo ricorda per ogni auto. Da cambiare solo se i tocchi finiscono fuori posto.</string>
+    <string name="settings_touch_calibrate_desc">Due cerchi da toccare, così i tocchi arrivano dove tocchi. Viene chiesta da sola, una volta, alle auto il cui schermo lascia un dubbio; rifalla se i tocchi finiscono fuori posto.</string>
+    <string name="settings_touch_forget_desc">Per quando in auto i tocchi finiscono fuori posto anche nelle impostazioni: al prossimo collegamento ogni auto viene riconosciuta di nuovo, con la calibrazione dove serve.</string>
     <string name="settings_weather_desc">Di quale app meteo l\'auto mostra il widget. Automatico ne sceglie una da solo.</string>
     <string name="settings_voice_language_desc">La lingua in cui i comandi vocali ascoltano e rispondono. Automatico: tra le lingue del telefono, quella del paese della SIM.</string>
     <string name="settings_formats_desc">Come si scrivono date, ore e numeri in auto. Automatico: la lingua del telefono per il paese della SIM.</string>
@@ -920,4 +932,41 @@
     <string name="now_playing_open">Apri la musica: %1$s</string>
     <string name="settings_clock_sky">Cielo nell\'orologio</string>
     <string name="settings_clock_sky_desc">Lo sfondo del widget dell\'orologio segue l\'ora del giorno, con il sole o la luna. Disattivo: una card semplice.</string>
+    <!-- Risposte rapide alle notifiche -->
+    <string-array name="quick_replies_default">
+        <item>OK</item>
+        <item>👍</item>
+        <item>No</item>
+        <item>Sto guidando, ti richiamo</item>
+        <item>Arrivo</item>
+    </string-array>
+    <string name="notif_you">Tu</string>
+    <plurals name="notif_messages">
+        <item quantity="one">%1$d messaggio</item>
+        <item quantity="other">%1$d messaggi</item>
+    </plurals>
+    <string name="reply_dictate">Detta</string>
+    <string name="reply_dictate_again">Ridetta</string>
+    <string name="reply_listening_to">Detta la risposta a %1$s</string>
+    <string name="reply_heard_for">La tua risposta a %1$s</string>
+    <string name="reply_send">Invia</string>
+    <string name="reply_cancel">Annulla</string>
+    <string name="reply_sending_to">Invio a %1$s</string>
+    <string name="reply_sent_to">Inviato a %1$s</string>
+    <string name="reply_not_sent">Non inviato</string>
+    <string name="reply_failed">%1$s non ha accettato la risposta</string>
+    <string name="reply_dictation_title">Dettatura</string>
+    <string name="reply_dictation_nothing">Non ho sentito niente</string>
+    <string name="settings_quick_replies">Risposte rapide</string>
+    <string name="settings_quick_replies_desc">Compaiono quando apri la notifica di una chat in auto, in quest\'ordine: tocca una risposta per cambiarla, trascinala per la maniglia per spostarla. Una risposta parte 3 secondi dopo averla scelta, con Annulla fino ad allora.</string>
+    <string name="settings_quick_replies_car_desc">Risposte brevi offerte quando apri la notifica di una chat. Si scrivono e si ordinano sul telefono.</string>
+    <string name="settings_quick_replies_summary">%1$d risposte</string>
+    <string name="settings_reply_dictation">Risposte dettate</string>
+    <string name="settings_reply_dictation_desc">Detta accanto alle risposte rapide: quello che dici viene scritto e mostrato, e parte solo quando premi Invia. Disattivata: niente pulsante Detta.</string>
+    <string name="quick_replies_hint">Risposta</string>
+    <string name="quick_replies_new">Nuova risposta</string>
+    <string name="quick_replies_add">Aggiungi la risposta</string>
+    <string name="quick_replies_save">Salva la risposta</string>
+    <string name="quick_replies_remove">Togli la risposta</string>
+    <string name="quick_replies_restore">Torna alle risposte predefinite</string>
 </resources>
