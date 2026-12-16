@@ -375,9 +375,38 @@ the repository, and since an APK may carry only one pair the build leaves ours o
 `-Pbetterauto.certs=dev` builds with ours anyway (the public releases do), `-Pbetterauto.certs=own` fails if
 yours are missing.
 
+Without building, the phone app imports one: Settings › Advanced › Phone certificate takes the key and its
+certificate from files on the phone (PEM, or binary DER, read the same way). `aap/PhoneIdentity` keeps it in the
+app's data, the key encrypted with a Keystore key, and it wins over the APK's files. An APK built with its own
+certificate has it copied there too at its first start (told from ours by its SHA-256: `devCertificateSha256` in
+`app/build.gradle.kts`, given to the app as `BuildConfig.DEV_CERTIFICATE_SHA256`; the build stops if
+`phone_cert.pem` holds another certificate, so give your own files other names), so an update to an APK that carries
+only ours keeps working: an update replaces the APK, never the app's data. Only a version with this feature copies
+it: an APK of your own older than that, updated straight to one with only ours, loses it (import the files then).
+Removing it there goes back to the APK's.
+
 The files in the repository are a throwaway self-signed development certificate. aasdk-based head units
 do not verify the phone's certificate; factory head units and Google's Desktop Head Unit (2.0 and 2.1) expect one
 issued by Google (the DHU checks the subject name, then the chain), so BetterAuto only
 works with head units that skip the check (see the README). When a car refuses the connection, the phone shows a
 notification explaining the reason (`ConnectionProblem`); `--es problem <name>` on the debug broadcast
-shows any of them without a car.
+shows any of them without a car. A refused certificate's notification opens the phone certificate's settings.
+
+## Updates
+
+A release build updates itself from GitHub releases (`update/AppUpdater`): every 12 hours on an unmetered
+network (a `JobScheduler` job) it reads the repository's list of releases, takes the newest above its own version
+that has an APK (pre-releases count, drafts don't), downloads it into `noBackupFilesDir/update` and checks it:
+our package, a higher version code, signed with the installed app's key alone. It installs when no car is
+connected or connecting (no session, `AapService` not running, no wireless join under way) and the phone app is not
+on screen: a session's end waits 3 minutes (a wireless car may come back), the app leaving the screen 10 minutes
+(put off again when it comes back). With Shizuku the shell service runs `pm install --user <ours> --pkg <ours>`
+(silent; `--es shizukuInstall x.apk` on the debug broadcast tries that path with a debug APK); otherwise `PackageInstaller`, silent from Android 12 once the app installed
+itself, else Android's confirmation opened from a notification. The first start of the new version clears the
+download and says so in a notification that opens the release's notes.
+
+The phone settings (Advanced › Updates) choose Automatic, Notify only (it says, installs on request) or Off, check
+or install on request, and may follow another repository (a fork): its releases must be signed with the same key as
+the installed app, as Android requires. Debug builds never update; a release build signed with another key than
+ours (`releaseKeySha256` in `app/build.gradle.kts`, also read by `release.ps1`) only follows a repository its user
+set. Everything it does is in the log, prefixed `Updates:`.

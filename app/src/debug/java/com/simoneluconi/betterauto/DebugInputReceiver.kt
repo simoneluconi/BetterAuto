@@ -89,6 +89,8 @@ import kotlin.concurrent.thread
  *                            side reaches Bluetooth ("false" is right, an exception is not)
  *   ... --es shizuku own     use BetterAuto's own shell process instead of Shizuku's user service, as on phones
  *                            where that cannot start ("userService" goes back), from the next connection on
+ *   ... --es shizukuInstall x.apk  install files/x.apk (copied there with run-as) through Shizuku, as the updater
+ *                            does: the same debug build again checks the silent path; the app restarts updated
  *   ... --ez restartVideo true  rebuild the car screen pipeline, as the stall watchdog does
  *   ... --es redraw decor    draw the car screen again at one level: decor, views (every view), texture (the
  *                            phone app's picture), layout: to find where a stale picture lives
@@ -256,6 +258,13 @@ class DebugInputReceiver : BroadcastReceiver() {
             }
             "own" -> ShizukuShellProcess.remember(context).also { EventLog.log("Debug: Shizuku through our own shell process") }
             "userService" -> ShizukuShellProcess.forget(context).also { EventLog.log("Debug: Shizuku through its user service") }
+        }
+        intent.getStringExtra("shizukuInstall")?.let { name ->
+            thread(name = "debug-shizuku-install") {
+                val apk = java.io.File(context.filesDir, name)
+                EventLog.log("Debug: Shizuku install of ${apk.name} (${apk.length()} bytes)")
+                EventLog.log("Debug: Shizuku install said ${ShizukuAudio.installUpdate(context, apk)}")
+            }
         }
         intent.getStringExtra("apps")?.let { command -> thread(name = "debug-apps-command") { AppDisplayProbe.command(context, command) } }
         intent.getStringExtra("units")?.let { name ->

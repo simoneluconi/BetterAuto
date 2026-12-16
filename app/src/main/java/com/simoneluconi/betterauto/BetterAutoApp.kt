@@ -5,7 +5,9 @@ import android.app.Application
 import android.app.ApplicationExitInfo
 import android.os.Build
 import androidx.core.content.edit
+import com.simoneluconi.betterauto.aap.PhoneIdentity
 import com.simoneluconi.betterauto.transport.wireless.WirelessResume
+import com.simoneluconi.betterauto.update.AppUpdater
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -17,6 +19,11 @@ class BetterAutoApp : Application() {
         super.onCreate()
         EventLog.init(this)
         if (Build.VERSION.SDK_INT >= 30) thread(name = "exit-reason") { logLastExit() }
+        thread(name = "identity-updates") {
+            // An APK's own certificate goes to the app's data, where an update to the public APK leaves it
+            runCatching { PhoneIdentity.keepApkIdentity(this) }.onFailure { EventLog.log("Phone certificate: not kept, $it") }
+            runCatching { AppUpdater.start(this) }.onFailure { EventLog.log("Updates: ${it.message ?: it}") }
+        }
     }
 
     /**

@@ -18,6 +18,7 @@ import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.view.Surface
+import com.simoneluconi.betterauto.BuildConfig
 import com.simoneluconi.betterauto.media.MediaListenerService
 import com.simoneluconi.betterauto.projection.AppDisplayHost
 import java.io.IOException
@@ -263,6 +264,18 @@ class AudioRouterService(private val context: Context) : IAudioRouter.Stub() {
             line.substringBefore("NetworkRequest").substringBefore("WifiNetworkSpecifier [").replace(LOGCAT_PREFIX, "")
                 .replace(MAC, "XX:XX:XX:XX:XX:XX").trim().take(200)
         }
+    }.getOrElse { "failed: $it" }
+
+    override fun installUpdate(apk: ParcelFileDescriptor, size: Long, userId: Int): String = runCatching {
+        // --pkg: only our own package, whatever the file holds (the build's id: this process's context says
+        // com.android.shell); --user: only where the app runs (pm's own default is every user, a work profile included)
+        val process = ProcessBuilder(
+            "pm", "install", "-r", "--user", userId.toString(), "--pkg", BuildConfig.APPLICATION_ID, "-S", size.toString(),
+        )
+            .redirectErrorStream(true).start()
+        ParcelFileDescriptor.AutoCloseInputStream(apk).use { input -> process.outputStream.use { input.copyTo(it) } }
+        val output = process.inputStream.bufferedReader().readText().trim()
+        "exit ${process.waitFor()}${if (output.isNotEmpty()) ", $output" else ""}"
     }.getOrElse { "failed: $it" }
 
     private fun shell(vararg command: String): Pair<Int, String> {

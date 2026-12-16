@@ -16,6 +16,16 @@ project is also a fairly complete map of what it takes to replace Android Auto o
 > ⚠️ Personal, experimental project, not affiliated with or endorsed by Google. Android Auto is a
 > trademark of Google LLC.
 
+## Download
+
+**[⬇️ Get the latest version](https://github.com/simoneluconi/BetterAuto/releases)**: open the link on the
+phone, tap the newest release, then `BetterAuto-x.y.z.apk` under *Assets*, and allow your browser to install
+apps when Android asks. Android 10 or newer.
+
+Install it once: from then on **BetterAuto updates itself** from these releases, on Wi-Fi, when no car is
+connected and the app is closed, keeping your settings (Settings › Advanced › Updates: automatic, notify only or
+off). The setup steps are in [Trying it](#trying-it).
+
 ## Screenshots
 
 All taken from the car screen on the test bench. Messages, calls, calendar, car data and the smart
@@ -50,6 +60,9 @@ the head unit checks it.
 - **Factory head units**, the ones built into cars, accept phones whose certificate is issued by
   Google's Android Auto certificate authority. BetterAuto ships with a self-signed development
   certificate, so they refuse the connection, and the phone shows a notification explaining why.
+  If you have a certificate your car accepts, import it in the app: **Settings › Advanced › Phone
+  certificate**, picking the certificate file and its private key (PEM). It stays in the app's data, so
+  updates keep it.
 
 How the phone's certificate is loaded is described in
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#tls-certificate).
@@ -116,9 +129,11 @@ You need an Android phone (Android 10 or newer), a head unit that doesn't verify
 [Crankshaft](https://github.com/opencardev/crankshaft) is the easy route) and a computer with
 [ADB](https://developer.android.com/tools/releases/platform-tools).
 
-1. **Install the APK** from the [Releases](https://github.com/simoneluconi/BetterAuto/releases) page (each
-   one says what changed), or build it with Android Studio, see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
-   Open the app and follow its setup checklist.
+1. **Install the APK** (see [Download](#download); each release says what changed), or build it with
+   Android Studio, see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Open the app and follow its setup
+   checklist. A copy you build yourself is signed with your own key: it doesn't take the published
+   updates (Android refuses them), and moving to the published APK means uninstalling it once; import your
+   certificate again afterwards.
 2. **Disable the official Android Auto app**, otherwise it grabs the USB connection first. The
    `adb` commands to disable and re-enable it are in
    [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#disabling-android-auto).

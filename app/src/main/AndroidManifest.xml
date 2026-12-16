@@ -72,6 +72,9 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- After the phone restarts: says if Shizuku is not running, before the driver finds out in the car -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- The app updates itself from the project's releases (update/AppUpdater) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <!-- Media apps (for the app bar) are the ones exposing a MediaBrowserService -->
     <queries>
@@ -262,6 +265,24 @@
             android:name=".audio.ShizukuCheckJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Updates: the periodic check and the waiting install, the installer's answer, the first start after one -->
+        <service
+            android:name=".update.UpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <receiver
+            android:name=".update.UpdateStatusReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".update.UpdatedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- The diagnostic log, readable by the app the user shares it with (DiagnosticLog) -->
         <provider

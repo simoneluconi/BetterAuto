@@ -1,3 +1,6 @@
+import java.security.MessageDigest
+import java.util.Base64
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -23,6 +26,23 @@ val leftOutAssets = when (val choice = providers.gradleProperty("betterauto.cert
     else -> throw GradleException("betterauto.certs is dev or own, not $choice")
 }
 
+// SHA-256 of our development certificate (DER): the app tells it from one of your own, which it keeps in its data.
+// Fixed here, so a certificate of your own put under our file name is never taken for ours: the build says so
+val devCertificateSha256 = "d0dfddbd905599ee113b28a55da6404607d3ea30f51368e6fc432fccb7b83131"
+file("src/main/assets/phone_cert.pem").takeIf { it.isFile }?.readText()?.let { pem ->
+    val body = Regex("""-----BEGIN CERTIFICATE-----([\s\S]*?)-----END CERTIFICATE-----""").find(pem)?.groupValues?.get(1)
+    val sha256 = body?.let {
+        MessageDigest.getInstance("SHA-256").digest(Base64.getMimeDecoder().decode(it.trim())).joinToString("") { b -> "%02x".format(b) }
+    }
+    if (sha256 != devCertificateSha256) {
+        throw GradleException("src/main/assets/phone_cert.pem is not our development certificate: give your own files another name")
+    }
+}
+
+// The release key (SHA-256 of its certificate; scripts\release.ps1 reads it here): an app signed with it follows the
+// project's releases by itself (any other follows only a repository its user sets)
+val releaseKeySha256 = "14c08060a5d87b6d1122d935367b9a070c4d25787b68d494a33def2bb570deec"
+
 android {
     namespace = "com.simoneluconi.betterauto"
     compileSdk = 37
@@ -35,6 +55,10 @@ android {
         versionCode = appVersion.split('.').map(String::toInt).let { (major, minor, patch) -> major * 10000 + minor * 100 + patch }
         // Phones only: MapLibre's x86 libraries, for emulators, made up a third of the APK
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        buildConfigField("String", "DEV_CERTIFICATE_SHA256", "\"$devCertificateSha256\"")
+        buildConfigField("String", "RELEASE_KEY_SHA256", "\"$releaseKeySha256\"")
+        // Where the updater looks for new versions (GitHub releases)
+        buildConfigField("String", "UPDATE_REPOSITORY", "\"simoneluconi/BetterAuto\"")
     }
 
     androidResources {
@@ -75,6 +99,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
         // The interface between the app and its Shizuku service (audio routing as the shell user)
         aidl = true
     }

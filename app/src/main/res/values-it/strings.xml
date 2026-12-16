@@ -7,7 +7,7 @@
     <string name="problem_version_title">L\'auto usa un\'altra versione di Android Auto</string>
     <string name="problem_version_text">L\'autoradio e BetterAuto non hanno trovato una versione del protocollo in comune. Potrebbe servire un aggiornamento dell\'autoradio o di BetterAuto.</string>
     <string name="problem_certificate_title">L\'auto non ha accettato BetterAuto</string>
-    <string name="problem_certificate_text">Questa autoradio accetta solo l\'Android Auto ufficiale: controlla un certificato che solo Google può rilasciare, e BetterAuto non ce l\'ha. BetterAuto funziona con le autoradio aperte come Crankshaft.</string>
+    <string name="problem_certificate_text">Questa autoradio controlla il certificato del telefono e non accetta quello che BetterAuto sta usando. Se ne hai uno che accetta, importalo: Impostazioni › Avanzate › Certificato del telefono. Altrimenti BetterAuto funziona con le autoradio aperte come Crankshaft.</string>
     <string name="problem_dates_title">L\'auto non ha accettato le date del certificato</string>
     <string name="problem_dates_text">L\'autoradio dice che il certificato di BetterAuto è scaduto o non ancora valido. Controlla la data e l\'ora impostate in auto.</string>
     <string name="problem_auth_title">L\'auto ha rifiutato la connessione</string>
@@ -21,7 +21,7 @@
     <string name="problem_usb_title">Impossibile aprire la connessione USB</string>
     <string name="problem_usb_text">Android non ha permesso a BetterAuto di aprire la connessione offerta dall\'auto. Stacca il cavo e riattaccalo.</string>
     <string name="problem_phone_certificate_title">BetterAuto non ha un certificato valido</string>
-    <string name="problem_phone_certificate_text">Tra i file dei certificati dell\'app non c\'è una chiave privata con il suo certificato, quindi la connessione non può partire. Il log dell\'app dice cosa manca.</string>
+    <string name="problem_phone_certificate_text">Tra i file dei certificati dell\'app non c\'è una chiave privata con il suo certificato, quindi la connessione non può partire. Il log dell\'app dice cosa manca; puoi importare un certificato in Impostazioni › Avanzate.</string>
     <string name="problem_shizuku_stopped_title">Shizuku si è fermato</string>
     <string name="problem_shizuku_stopped_text">Senza Shizuku la musica non va da sola in auto e l\'auto potrebbe non collegare il telefono per le chiamate. Riavvialo prima di partire.</string>
     <string name="problem_shizuku_boot_title">Shizuku non è avviato</string>
@@ -35,7 +35,7 @@
     <string name="problem_copy_silent_text">%1$s non lascia copiare il suo audio, quindi lo senti dal telefono. Con Shizuku BetterAuto lo sposta in auto; gli altri player si possono copiare.</string>
     <string name="problem_copy_silent_text_unknown">Il player non lascia copiare il suo audio, quindi lo senti dal telefono. Con Shizuku BetterAuto lo sposta in auto; gli altri player si possono copiare.</string>
     <string name="self_signed_title">Certificato di sviluppo</string>
-    <string name="self_signed_text">BetterAuto si collega con un certificato autofirmato. Funziona solo con le autoradio che non controllano il certificato del telefono (per esempio Crankshaft/OpenAuto). Le autoradio di fabbrica che lo verificano con quelli di Google rifiuteranno la connessione.</string>
+    <string name="self_signed_text">BetterAuto si collega con un certificato autofirmato. Funziona solo con le autoradio che non controllano il certificato del telefono (per esempio Crankshaft/OpenAuto). Le autoradio di fabbrica che lo verificano rifiuteranno la connessione. Se hai un certificato che la tua auto accetta, importalo nelle impostazioni.</string>
     <string name="action_understood">Ho capito</string>
     <string name="action_preview">Anteprima UI auto</string>
     <string name="nav_home">Home</string>
@@ -932,6 +932,74 @@
     <string name="now_playing_open">Apri la musica: %1$s</string>
     <string name="settings_clock_sky">Cielo nell\'orologio</string>
     <string name="settings_clock_sky_desc">Lo sfondo del widget dell\'orologio segue l\'ora del giorno, con il sole o la luna. Disattivo: una card semplice.</string>
+
+    <!-- Certificato del telefono (impostazioni del telefono, Avanzate) -->
+    <string name="settings_certificate_title">Certificato del telefono</string>
+    <string name="settings_certificate_desc">Il certificato che BetterAuto presenta all\'auto. Le autoradio di serie lo controllano: se ne hai uno che la tua auto accetta, importalo qui. Resta anche dopo gli aggiornamenti.</string>
+    <string name="certificate_import">Importa certificato</string>
+    <string name="certificate_hint">Scegli insieme il file del certificato e quello della chiave privata (PEM, chiave non cifrata), oppure un unico file che li contiene entrambi.</string>
+    <string name="certificate_dev">In uso: il certificato di sviluppo di BetterAuto. Va bene per le autoradio che non lo controllano (Crankshaft, OpenAuto); quelle di serie lo rifiutano.</string>
+    <string name="certificate_in_use">In uso: %1$s</string>
+    <string name="certificate_unknown">sconosciuto</string>
+    <string name="certificate_issuer">Rilasciato da</string>
+    <string name="certificate_valid_until">Valido fino al</string>
+    <string name="certificate_origin">Proviene da</string>
+    <string name="certificate_origin_imported">Importato</string>
+    <string name="certificate_origin_kept">Dall\'app installata (conservato)</string>
+    <string name="certificate_origin_apk">Incluso nell\'app</string>
+    <string name="certificate_self_signed">Autofirmato: le autoradio di serie lo rifiutano.</string>
+    <string name="certificate_expired">Scaduto: le auto lo rifiutano. Importane uno valido.</string>
+    <string name="certificate_expiring">Scade entro un mese.</string>
+    <string name="certificate_none">Nessun certificato utilizzabile: importane uno.</string>
+    <string name="certificate_imported">Certificato importato: si usa dalla prossima connessione.</string>
+    <string name="certificate_remove">Rimuovi</string>
+    <string name="certificate_remove_confirm">Tocca di nuovo per rimuoverlo</string>
+    <string name="certificate_removed">Rimosso: si usa di nuovo il certificato dell\'app.</string>
+    <string name="certificate_error_no_key">Tra i file non c\'è una chiave privata: scegli anche il file della chiave (BEGIN PRIVATE KEY).</string>
+    <string name="certificate_error_no_certificate">Tra i file non c\'è un certificato: scegli anche il file del certificato (BEGIN CERTIFICATE).</string>
+    <string name="certificate_error_no_match">La chiave privata non appartiene al certificato.</string>
+    <string name="certificate_error_several">I file contengono più di una coppia di chiave e certificato: scegline una sola.</string>
+    <string name="certificate_error_old_format">La chiave privata è nel formato vecchio: convertila con openssl pkcs8 -topk8 -nocrypt.</string>
+    <string name="certificate_error_encrypted">La chiave privata ha una password: esportala senza.</string>
+    <string name="certificate_error_read">Non riesco a leggere i file.</string>
+    <string name="certificate_error_too_big">Un file è troppo grande per essere un certificato o una chiave.</string>
+    <string name="certificate_error_pkcs12">Questo è un file .p12/.pfx: esportane il certificato e la chiave privata in PEM, poi scegli quelli.</string>
+
+    <!-- Aggiornamenti (impostazioni del telefono, Avanzate) -->
+    <string name="settings_updates_title">Aggiornamenti</string>
+    <string name="settings_updates_desc">Le nuove versioni dalle release su GitHub. Automatico: scaricate in Wi-Fi e installate quando nessuna auto è collegata e l\'app non è aperta. Impostazioni e certificato restano.</string>
+    <string name="update_mode_auto">Automatico</string>
+    <string name="update_mode_notify">Solo avviso</string>
+    <string name="update_mode_off">Disattivo</string>
+    <string name="update_check_now">Controlla ora</string>
+    <string name="update_install_now">Installa ora</string>
+    <string name="update_debug_build">Questa è una build di debug: non si aggiorna da sola. Aggiornala dai tuoi sorgenti.</string>
+    <string name="update_own_build">Questa copia è firmata con una chiave diversa da quella del progetto, quindi i suoi aggiornamenti non si possono installare sopra. Se viene da un fork, imposta qui sotto il repository del fork.</string>
+    <string name="update_version">Versione %1$s</string>
+    <string name="update_checked">Versione %1$s, ultimo controllo %2$s</string>
+    <string name="update_checking">Cerco una nuova versione…</string>
+    <string name="update_up_to_date">La versione %1$s è la più recente (controllato %2$s)</string>
+    <string name="update_available_line">È disponibile la versione %1$s.</string>
+    <string name="update_downloading">Download di %1$s: %2$d%%</string>
+    <string name="update_ready_line">La versione %1$s è scaricata: si installa quando nessuna auto è collegata e l\'app è chiusa.</string>
+    <string name="update_installing">Installo %1$s…</string>
+    <string name="update_confirm_line">Android chiede di confermare l\'installazione di %1$s: nella sua finestra, oppure tocca la notifica se la finestra non è aperta.</string>
+    <string name="update_failed">L\'ultimo tentativo non è riuscito: il log dell\'app dice perché.</string>
+    <string name="update_repository_official">Release da %1$s (il progetto).</string>
+    <string name="update_repository_custom">Release da %1$s (impostato da te).</string>
+    <string name="update_repository_change">Cambia repository</string>
+    <string name="update_repository_hint">proprietario/nome o il suo indirizzo GitHub</string>
+    <string name="update_repository_note">Per un fork: le sue release devono essere firmate con la stessa chiave di questa app, altrimenti Android non le installa.</string>
+    <string name="update_repository_invalid">Non è un repository GitHub: scrivi proprietario/nome.</string>
+    <string name="update_repository_use">Usa questo repository</string>
+    <string name="update_repository_back">Torna alle release del progetto</string>
+    <string name="update_channel">Aggiornamenti</string>
+    <string name="update_available_title">È uscito BetterAuto %1$s</string>
+    <string name="update_available_text">Tocca per vederlo e installarlo.</string>
+    <string name="update_ready_title">BetterAuto %1$s è pronto</string>
+    <string name="update_ready_text">Tocca per installarlo.</string>
+    <string name="update_done_title">BetterAuto aggiornato alla %1$s</string>
+    <string name="update_done_text">Tocca per vedere le novità.</string>
     <!-- Risposte rapide alle notifiche -->
     <string-array name="quick_replies_default">
         <item>OK</item>

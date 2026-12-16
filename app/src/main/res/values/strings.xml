@@ -7,7 +7,7 @@
     <string name="problem_version_title">The car uses another Android Auto version</string>
     <string name="problem_version_text">The head unit and BetterAuto could not agree on a protocol version. An update of the head unit or of BetterAuto may be needed.</string>
     <string name="problem_certificate_title">The car didn\'t accept BetterAuto</string>
-    <string name="problem_certificate_text">This head unit only accepts the official Android Auto: it checks a certificate that only Google can issue, and BetterAuto doesn\'t have one. BetterAuto works with open head units such as Crankshaft.</string>
+    <string name="problem_certificate_text">This head unit checks the phone\'s certificate and doesn\'t accept the one BetterAuto is using. If you have one it accepts, import it: Settings › Advanced › Phone certificate. Otherwise BetterAuto works with open head units such as Crankshaft.</string>
     <string name="problem_dates_title">The car didn\'t accept the certificate dates</string>
     <string name="problem_dates_text">The head unit says BetterAuto\'s certificate is expired or not valid yet. Check the date and time set in the car.</string>
     <string name="problem_auth_title">The car refused the connection</string>
@@ -21,7 +21,7 @@
     <string name="problem_usb_title">Couldn\'t open the USB connection</string>
     <string name="problem_usb_text">Android didn\'t let BetterAuto open the connection the car offered. Unplug the cable and plug it back in.</string>
     <string name="problem_phone_certificate_title">BetterAuto has no usable certificate</string>
-    <string name="problem_phone_certificate_text">Among the app\'s certificate files there is no private key with its matching certificate, so the connection can\'t start. The app log says what is missing.</string>
+    <string name="problem_phone_certificate_text">Among the app\'s certificate files there is no private key with its matching certificate, so the connection can\'t start. The app log says what is missing; you can import a certificate in Settings › Advanced.</string>
     <string name="problem_shizuku_stopped_title">Shizuku stopped</string>
     <string name="problem_shizuku_stopped_text">Without it the music doesn\'t go to the car by itself and the car may not connect the phone for calls. Start Shizuku again before you drive.</string>
     <string name="problem_shizuku_boot_title">Shizuku isn\'t running</string>
@@ -35,7 +35,7 @@
     <string name="problem_copy_silent_text">%1$s doesn\'t let its sound be copied, so it plays on the phone. With Shizuku BetterAuto moves it to the car instead; other players can be copied.</string>
     <string name="problem_copy_silent_text_unknown">The player doesn\'t let its sound be copied, so it plays on the phone. With Shizuku BetterAuto moves it to the car instead; other players can be copied.</string>
     <string name="self_signed_title">Development certificate</string>
-    <string name="self_signed_text">BetterAuto connects with a self-signed certificate. It works only with head units that don\'t check the phone\'s certificate (Crankshaft/OpenAuto, for instance). Factory head units that verify it against Google\'s will refuse the connection.</string>
+    <string name="self_signed_text">BetterAuto connects with a self-signed certificate. It works only with head units that don\'t check the phone\'s certificate (Crankshaft/OpenAuto, for instance). Factory head units that verify it will refuse the connection. If you have a certificate your car accepts, import it in the settings.</string>
     <string name="action_understood">Got it</string>
     <string name="action_preview">Car UI preview</string>
     <string name="nav_home">Home</string>
@@ -934,6 +934,74 @@
     <string name="now_playing_open">Open the music: %1$s</string>
     <string name="settings_clock_sky">Sky in the clock</string>
     <string name="settings_clock_sky_desc">The clock widget\'s background follows the time of day, with the sun or the moon. Off: a plain card.</string>
+
+    <!-- Phone certificate (phone settings, Advanced) -->
+    <string name="settings_certificate_title">Phone certificate</string>
+    <string name="settings_certificate_desc">The certificate BetterAuto shows the car. Factory head units check it: if you have one your car accepts, import it here. It stays through updates.</string>
+    <string name="certificate_import">Import certificate</string>
+    <string name="certificate_hint">Pick the certificate file and the private key file together (PEM, the key unencrypted), or one file holding both.</string>
+    <string name="certificate_dev">In use: BetterAuto\'s development certificate. Fine for head units that don\'t check it (Crankshaft, OpenAuto); factory head units refuse it.</string>
+    <string name="certificate_in_use">In use: %1$s</string>
+    <string name="certificate_unknown">unknown</string>
+    <string name="certificate_issuer">Issued by</string>
+    <string name="certificate_valid_until">Valid until</string>
+    <string name="certificate_origin">Comes from</string>
+    <string name="certificate_origin_imported">Imported</string>
+    <string name="certificate_origin_kept">The installed app (kept)</string>
+    <string name="certificate_origin_apk">Built into the app</string>
+    <string name="certificate_self_signed">Self-signed: factory head units refuse it.</string>
+    <string name="certificate_expired">Expired: cars refuse it. Import a valid one.</string>
+    <string name="certificate_expiring">It expires within a month.</string>
+    <string name="certificate_none">No usable certificate: import one.</string>
+    <string name="certificate_imported">Certificate imported: it is used from the next connection.</string>
+    <string name="certificate_remove">Remove</string>
+    <string name="certificate_remove_confirm">Tap again to remove it</string>
+    <string name="certificate_removed">Removed: the app\'s own certificate is used again.</string>
+    <string name="certificate_error_no_key">There is no private key among the files: pick the key file too (BEGIN PRIVATE KEY).</string>
+    <string name="certificate_error_no_certificate">There is no certificate among the files: pick the certificate file too (BEGIN CERTIFICATE).</string>
+    <string name="certificate_error_no_match">The private key doesn\'t belong to the certificate.</string>
+    <string name="certificate_error_several">The files hold more than one key and certificate pair: pick only one.</string>
+    <string name="certificate_error_old_format">The private key is in the old format: convert it with openssl pkcs8 -topk8 -nocrypt.</string>
+    <string name="certificate_error_encrypted">The private key has a password: export it without one.</string>
+    <string name="certificate_error_read">The files can\'t be read.</string>
+    <string name="certificate_error_too_big">A file is too big to be a certificate or a key.</string>
+    <string name="certificate_error_pkcs12">This is a .p12/.pfx file: export the certificate and the private key from it as PEM, then pick those.</string>
+
+    <!-- Updates (phone settings, Advanced) -->
+    <string name="settings_updates_title">Updates</string>
+    <string name="settings_updates_desc">New versions from the releases on GitHub. Automatic: downloaded on Wi-Fi and installed when no car is connected and the app isn\'t open. Your settings and certificate stay.</string>
+    <string name="update_mode_auto">Automatic</string>
+    <string name="update_mode_notify">Notify only</string>
+    <string name="update_mode_off">Off</string>
+    <string name="update_check_now">Check now</string>
+    <string name="update_install_now">Install now</string>
+    <string name="update_debug_build">This is a debug build: it never updates itself. Update it from your sources.</string>
+    <string name="update_own_build">This copy is signed with another key than the project\'s, so the project\'s updates can\'t be installed over it. If it comes from a fork, set the fork\'s repository below.</string>
+    <string name="update_version">Version %1$s</string>
+    <string name="update_checked">Version %1$s, last checked %2$s</string>
+    <string name="update_checking">Looking for a new version…</string>
+    <string name="update_up_to_date">Version %1$s is the newest (checked %2$s)</string>
+    <string name="update_available_line">Version %1$s is available.</string>
+    <string name="update_downloading">Downloading %1$s: %2$d%%</string>
+    <string name="update_ready_line">Version %1$s is downloaded: it installs when no car is connected and the app is closed.</string>
+    <string name="update_installing">Installing %1$s…</string>
+    <string name="update_confirm_line">Android asks to confirm the install of %1$s: in its window, or tap the notification if the window isn\'t open.</string>
+    <string name="update_failed">The last try didn\'t work: the app log says why.</string>
+    <string name="update_repository_official">Releases from %1$s (the project).</string>
+    <string name="update_repository_custom">Releases from %1$s (set by you).</string>
+    <string name="update_repository_change">Change repository</string>
+    <string name="update_repository_hint">owner/name or its GitHub address</string>
+    <string name="update_repository_note">For a fork: its releases must be signed with the same key as this app, or Android won\'t install them.</string>
+    <string name="update_repository_invalid">That isn\'t a GitHub repository: write owner/name.</string>
+    <string name="update_repository_use">Use this repository</string>
+    <string name="update_repository_back">Back to the project\'s releases</string>
+    <string name="update_channel">Updates</string>
+    <string name="update_available_title">BetterAuto %1$s is out</string>
+    <string name="update_available_text">Tap to see it and install it.</string>
+    <string name="update_ready_title">BetterAuto %1$s is ready</string>
+    <string name="update_ready_text">Tap to install it.</string>
+    <string name="update_done_title">BetterAuto updated to %1$s</string>
+    <string name="update_done_text">Tap to see what\'s new.</string>
     <!-- Quick replies to notifications -->
     <string-array name="quick_replies_default">
         <item>OK</item>

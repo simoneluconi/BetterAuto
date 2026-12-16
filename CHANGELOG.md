@@ -24,6 +24,14 @@ version and date.
   replies are written, ordered by dragging and put back to the defaults on the phone (Settings › Notifications ›
   Quick replies). Touch and knob alike, also while driving. The notification list shows a chat's last 3 messages, and
   your own replies show on the right.
+- **Updates by themselves**: BetterAuto now downloads new versions from its GitHub releases, on Wi-Fi, and installs
+  them when no car is connected and the app is closed (silently with Shizuku, otherwise with one tap the first
+  time). Settings, sign-ins and the phone certificate stay. Settings › Advanced › Updates: automatic, notify only or
+  off, check now, and the repository to follow (for a fork).
+- **Phone certificate in the settings**: Settings › Advanced › Phone certificate shows the certificate the car is
+  shown (who issued it, until when, where it comes from) and imports your own from files on the phone (the
+  certificate and its private key, PEM). It is kept in the app's data, so it stays through updates; Remove goes back
+  to the app's own. A refused certificate's notification opens it.
 
 ### Italiano
 
@@ -43,6 +51,14 @@ version and date.
   Risposte dettate la disattiva). Le risposte si scrivono, si riordinano trascinandole e si riportano a quelle
   predefinite sul telefono (Impostazioni › Notifiche › Risposte rapide). Funziona con il tocco e con la manopola, anche
   in marcia. L'elenco delle notifiche mostra gli ultimi 3 messaggi di una chat, e le tue risposte compaiono a destra.
+- **Si aggiorna da sola**: BetterAuto ora scarica le nuove versioni dalle sue release su GitHub, in Wi-Fi, e le
+  installa quando nessuna auto è collegata e l'app è chiusa (in silenzio con Shizuku, altrimenti con un tocco la
+  prima volta). Impostazioni, accessi e certificato del telefono restano. Impostazioni › Avanzate › Aggiornamenti:
+  automatico, solo avviso o disattivo, controlla ora, e il repository da seguire (per un fork).
+- **Certificato del telefono nelle impostazioni**: Impostazioni › Avanzate › Certificato del telefono mostra il
+  certificato presentato all'auto (chi l'ha rilasciato, fino a quando, da dove viene) e importa il tuo da file sul
+  telefono (il certificato e la sua chiave privata, PEM). Resta nei dati dell'app, quindi anche dopo gli
+  aggiornamenti; Rimuovi torna a quello dell'app. La notifica di un certificato rifiutato apre questa sezione.
 
 ## 0.4.17 (2026-12-16)
 

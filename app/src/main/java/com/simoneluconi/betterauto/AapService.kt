@@ -40,6 +40,7 @@ import com.simoneluconi.betterauto.transport.wireless.WirelessConnector
 import com.simoneluconi.betterauto.transport.wireless.WirelessResume
 import com.simoneluconi.betterauto.transport.wireless.WirelessState
 import com.simoneluconi.betterauto.transport.wireless.WirelessStep
+import com.simoneluconi.betterauto.update.AppUpdater
 import com.simoneluconi.betterauto.voice.Speech
 import java.io.IOException
 import java.net.ServerSocket
@@ -92,6 +93,7 @@ class AapService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        running = true
         // Media sessions are needed by audio (auto-play, pause on disconnect) before the screen is up
         NowPlaying.acquire(this)
         CarAudio.init(this)
@@ -360,7 +362,7 @@ class AapService : Service() {
     /** The one way a session starts, whatever carries it: USB accessory or TCP. */
     private fun startSession(transport: Transport, newLink: Link, label: String) {
         val tls = try {
-            AapTls.fromAssets(this)
+            AapTls.forPhone(this)
         } catch (e: Exception) {
             EventLog.log("Phone certificate: ${e.message ?: e}")
             showProblem(this, ConnectionProblem.PHONE_CERTIFICATE, null, null)
@@ -468,6 +470,8 @@ class AapService : Service() {
         Speech.release()
         // The phone apps shown in the car close with it
         PhoneAppDisplay.release()
+        // An update that waited for the car installs a while after it, unless the car is back
+        AppUpdater.afterSession(this)
         if (endedLink == Link.NETWORK && retryAfterWirelessEnd()) return
         stopSelf()
     }
@@ -507,6 +511,7 @@ class AapService : Service() {
         vitals = null
         WirelessResume.ended(this)
         EventLog.status = null
+        running = false
         super.onDestroy()
     }
 
@@ -540,6 +545,14 @@ class AapService : Service() {
     }
 
     companion object {
+        /**
+         * The service is up: a session, or one being set up (a wireless car joining, the retries after one ended).
+         * An update waits for it to stop.
+         */
+        @Volatile
+        var running = false
+            private set
+
         const val ACTION_AUDIO_CONSENT = "com.simoneluconi.betterauto.AUDIO_CONSENT"
 
         /** Connect to a head unit over TCP ([EXTRA_HOST], [EXTRA_PORT]); used by the debug tools for now. */
@@ -604,6 +617,11 @@ class AapService : Service() {
                 NotificationChannel(PROBLEM_CHANNEL_ID, context.getString(R.string.problem_channel), NotificationManager.IMPORTANCE_DEFAULT)
             )
             val body = context.getString(text, code ?: 0)
+            // A certificate problem is fixed in the phone certificate's settings: the tap goes there
+            val certificate = problem == ConnectionProblem.CERTIFICATE_REJECTED || problem == ConnectionProblem.PHONE_CERTIFICATE
+            val open = Intent(context, MainActivity::class.java)
+            if (certificate) open.putExtra(MainActivity.EXTRA_OPEN, MainActivity.OPEN_CERTIFICATE)
+            val tap = PendingIntent.getActivity(context, 2, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val builder = Notification.Builder(context, PROBLEM_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setColor(NOTIFICATION_COLOR)
@@ -612,9 +630,10 @@ class AapService : Service() {
                 .setStyle(Notification.BigTextStyle().bigText(body))
                 .setOnlyAlertOnce(true)
                 .setAutoCancel(true)
-                .setContentIntent(
-                    PendingIntent.getActivity(context, 2, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-                )
+                .setContentIntent(tap)
+            if (certificate) {
+                builder.addAction(Notification.Action.Builder(null, context.getString(R.string.certificate_import), tap).build())
+            }
             carMaker?.let(builder::setSubText)
             manager.notify(PROBLEM_NOTIFICATION_ID, builder.build())
         }

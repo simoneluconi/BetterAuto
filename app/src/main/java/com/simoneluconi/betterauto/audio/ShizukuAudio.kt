@@ -8,6 +8,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Binder
 import android.os.IBinder
+import android.os.ParcelFileDescriptor
 import com.simoneluconi.betterauto.AapService
 import com.simoneluconi.betterauto.EventLog
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -167,6 +168,17 @@ object ShizukuAudio {
     /** Turns the phone's WiFi on (see [IAudioRouter.enableWifi]); what the command said, null without Shizuku. */
     fun enableWifi(context: Context): String? =
         if (state(context) == State.READY) withService(context) { it.enableWifi() } else null
+
+    /** Installs our own update with no dialog (see [IAudioRouter.installUpdate]); what pm said, null without Shizuku. */
+    fun installUpdate(context: Context, apk: java.io.File): String? =
+        if (state(context) == State.READY) {
+            ParcelFileDescriptor.open(apk, ParcelFileDescriptor.MODE_READ_ONLY).use { file ->
+                // Our user: the uid holds it (100000 uids per user)
+                withService(context) { it.installUpdate(file, apk.length(), android.os.Process.myUid() / 100_000) }
+            }
+        } else {
+            null
+        }
 
     /** The phone's real Bluetooth address through the shell service; null without Shizuku. */
     fun bluetoothAddress(context: Context): String? =

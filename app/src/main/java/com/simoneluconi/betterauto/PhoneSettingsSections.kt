@@ -58,6 +58,13 @@ object PhoneSettingsSections {
             summary = { smartHomeSummary() }) { SmartHomePhoneSettings() },
         Section("route_server", SettingsCategory.MAP, R.string.route_server_title, R.string.settings_route_server_desc, more = true,
             summary = { routeServerSummary() }) { RouteServerPhoneSettings() },
+        // Phone only: the car never sees these (a refused certificate means no car screen at all)
+        Section("certificate", SettingsCategory.ADVANCED, R.string.settings_certificate_title, R.string.settings_certificate_desc) {
+            PhoneCertificateSettings()
+        },
+        Section("updates", SettingsCategory.ADVANCED, R.string.settings_updates_title, R.string.settings_updates_desc) {
+            PhoneUpdateSettings()
+        },
     )
 
     private class Section(

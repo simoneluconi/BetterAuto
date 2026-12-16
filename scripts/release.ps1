@@ -22,13 +22,17 @@ param(
 . (Join-Path $PSScriptRoot 'phone.ps1')
 Initialize-Java
 
-# The release key (SHA-256 of its certificate): an update signed with another one is refused by the phone
-$releaseKey = '14c08060a5d87b6d1122d935367b9a070c4d25787b68d494a33def2bb570deec'
 $devCertificates = @('phone_cert.pem', 'phone_key.pem')
 $utf8 = New-Object Text.UTF8Encoding $false
 
 function Read-Text($path) { [IO.File]::ReadAllText($path, $utf8) }
 function Write-Text($path, $text) { [IO.File]::WriteAllText($path, $text, $utf8) }
+
+# The release key (SHA-256 of its certificate), kept in app/build.gradle.kts with the app's updater, which trusts it:
+# an update signed with another one is refused by the phone
+$k = [regex]::Match((Read-Text (Join-Path $root 'app\build.gradle.kts')), '(?m)^val releaseKeySha256 = "([0-9a-f]{64})"')
+if (-not $k.Success) { Fail 'No val releaseKeySha256 = "<sha-256>" in app/build.gradle.kts' }
+$releaseKey = $k.Groups[1].Value
 
 $m = [regex]::Match((Read-Text (Join-Path $root 'app\build.gradle.kts')), '(?m)^val appVersion = "(\d+)\.(\d+)\.(\d+)"')
 if (-not $m.Success) { Fail 'No val appVersion = "x.y.z" in app/build.gradle.kts' }

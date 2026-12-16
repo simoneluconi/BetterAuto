@@ -22,13 +22,18 @@ import javax.net.ssl.SSLEngineResult.HandshakeStatus
 import javax.net.ssl.SSLEngineResult.Status
 import javax.net.ssl.X509TrustManager
 
+/** Why PEM text holds no usable identity: [problem] to tell the user in their language, the message for the log. */
+class IdentityException(val problem: Problem, message: String) : GeneralSecurityException(message) {
+    enum class Problem { OLD_FORMAT, ENCRYPTED, NO_KEY, NO_CERTIFICATE, NO_MATCH, SEVERAL, PKCS12 }
+}
+
 /**
  * TLS tunnelled inside AAP messages. The phone is the TLS server, the head unit
  * the client (aasdk calls SSL_set_connect_state). Handshake records travel in
  * MESSAGE_ENCAPSULATED_SSL, afterwards every encrypted frame holds TLS records.
  *
- * Certificate: the PEM files in assets/, found by content (a self-signed one for development).
- * aasdk-based head units do not verify it (SSL_VERIFY_NONE); factory head units do.
+ * Certificate: the one [PhoneIdentity] picks (kept in the app's data, else the PEM files in assets/, found by
+ * content). aasdk-based head units do not verify it (SSL_VERIFY_NONE); factory head units do.
  */
 class AapTls(pem: Collection<String>) {
     private val engine: SSLEngine
@@ -160,10 +165,11 @@ class AapTls(pem: Collection<String>) {
         private val PEM_EXTENSIONS = setOf("pem", "crt", "cer", "key")
         private val PEM_BLOCK = Regex("""-----BEGIN ([A-Z0-9 ]+)-----([\s\S]*?)-----END \1-----""")
 
-        /** Every PEM file at the root of assets/, whatever its name: [findIdentity] tells them apart by content. */
-        fun fromAssets(context: Context) = AapTls(assetPems(context))
+        /** With the phone's identity: the one kept in the app's data, else the APK's ([PhoneIdentity]). */
+        fun forPhone(context: Context) = AapTls(PhoneIdentity.pems(context))
 
-        private fun assetPems(context: Context) =
+        /** Every PEM file at the root of assets/, whatever its name: [findIdentity] tells them apart by content. */
+        internal fun assetPems(context: Context) =
             context.assets.list("").orEmpty()
                 .filter { it.substringAfterLast('.', "").lowercase() in PEM_EXTENSIONS }
                 .map { name -> context.assets.open(name).bufferedReader().use { it.readText() } }
@@ -173,7 +179,7 @@ class AapTls(pem: Collection<String>) {
          * it accept it, factory ones want one issued by Google. Null without a usable identity.
          */
         fun selfSigned(context: Context): Boolean? =
-            runCatching { isSelfSigned(findIdentity(assetPems(context)).second.first()) }.getOrNull()
+            runCatching { isSelfSigned(findIdentity(PhoneIdentity.pems(context)).second.first()) }.getOrNull()
 
         internal fun isSelfSigned(cert: X509Certificate): Boolean =
             cert.issuerX500Principal == cert.subjectX500Principal && runCatching { cert.verify(cert.publicKey) }.isSuccess
@@ -185,27 +191,33 @@ class AapTls(pem: Collection<String>) {
         internal fun findIdentity(pem: Collection<String>): Pair<PrivateKey, List<X509Certificate>> {
             val blocks = pem.flatMap { text -> PEM_BLOCK.findAll(text).map { it.groupValues[1] to it.groupValues[2] } }
             blocks.firstOrNull { it.first == "RSA PRIVATE KEY" || it.first == "EC PRIVATE KEY" }?.let {
-                throw GeneralSecurityException(
-                    "The ${it.first} is in the old format: convert it with `openssl pkcs8 -topk8 -nocrypt`"
+                throw IdentityException(
+                    IdentityException.Problem.OLD_FORMAT,
+                    "The ${it.first} is in the old format: convert it with `openssl pkcs8 -topk8 -nocrypt`",
                 )
             }
             if (blocks.any { it.first == "ENCRYPTED PRIVATE KEY" }) {
-                throw GeneralSecurityException("The private key is password protected: export it without a password")
+                throw IdentityException(IdentityException.Problem.ENCRYPTED, "The private key is password protected: export it without a password")
             }
             val factory = CertificateFactory.getInstance("X.509")
             val certificates = blocks.filter { it.first == "CERTIFICATE" }
                 .map { factory.generateCertificate(base64(it.second).inputStream()) as X509Certificate }
             val keys = blocks.filter { it.first == "PRIVATE KEY" }.map { base64(it.second) }
-            if (keys.isEmpty()) throw GeneralSecurityException("No private key (BEGIN PRIVATE KEY) among the PEM files")
-            if (certificates.isEmpty()) throw GeneralSecurityException("No certificate (BEGIN CERTIFICATE) among the PEM files")
+            if (keys.isEmpty()) {
+                throw IdentityException(IdentityException.Problem.NO_KEY, "No private key (BEGIN PRIVATE KEY) among the PEM files")
+            }
+            if (certificates.isEmpty()) {
+                throw IdentityException(IdentityException.Problem.NO_CERTIFICATE, "No certificate (BEGIN CERTIFICATE) among the PEM files")
+            }
 
             val pairs = keys.flatMap { der ->
                 certificates.mapNotNull { cert -> privateKeyFor(cert, der)?.let { it to cert } }
             }
-            val (key, leaf) = pairs.singleOrNull() ?: throw GeneralSecurityException(
-                if (pairs.isEmpty()) "No certificate matches the private key"
-                else "${pairs.size} key and certificate pairs found: keep only one"
-            )
+            val (key, leaf) = pairs.singleOrNull() ?: throw if (pairs.isEmpty()) {
+                IdentityException(IdentityException.Problem.NO_MATCH, "No certificate matches the private key")
+            } else {
+                IdentityException(IdentityException.Problem.SEVERAL, "${pairs.size} key and certificate pairs found: keep only one")
+            }
             // The rest of the chain, each certificate followed by its issuer
             val chain = mutableListOf(leaf)
             while (true) {
@@ -230,8 +242,11 @@ class AapTls(pem: Collection<String>) {
         private fun base64(body: String): ByteArray = Base64.getMimeDecoder().decode(body.trim())
 
         /** O= of an RFC 2253 name such as "OU=09,O=Volkswagen,L=Wolfsburg". */
-        internal fun organizationOf(name: String): String? =
-            Regex("""(?:^|,)O=((?:\\.|[^,\\])+)""").find(name)?.groupValues?.get(1)
+        internal fun organizationOf(name: String): String? = attributeOf(name, "O")
+
+        /** One attribute (CN, O...) of an RFC 2253 name, unescaped; null when it has none. */
+        internal fun attributeOf(name: String, attribute: String): String? =
+            Regex("""(?:^|,)$attribute=((?:\\.|[^,\\])+)""").find(name)?.groupValues?.get(1)
                 ?.replace(Regex("""\\(.)"""), "$1")?.trim()?.ifEmpty { null }
     }
 }

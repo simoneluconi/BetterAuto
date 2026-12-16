@@ -101,6 +101,14 @@ interface IAudioRouter {
     String enableWifi() = 21;
 
     /**
+     * Installs an update of our own app from [apk] ([size] bytes) for [userId] (the app's user only, not a work
+     * profile or another user), as `pm install` does, with no dialog. The caller has checked it is ours, newer and
+     * signed with the app's key; Android refuses any other signature anyway. Returns what the command said (when the
+     * app is still alive to hear it).
+     */
+    String installUpdate(in ParcelFileDescriptor apk, long size, int userId) = 22;
+
+    /**
      * Stops every route and ends the process. Called by Shizuku when the app unbinds for good (fixed transaction
      * id from the Shizuku API), and by the app to end its own shell process (ShizukuShellProcess).
      */

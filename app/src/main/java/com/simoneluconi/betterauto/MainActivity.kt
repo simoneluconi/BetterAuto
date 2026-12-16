@@ -71,6 +71,7 @@ import com.simoneluconi.betterauto.audio.CarAudio
 import com.simoneluconi.betterauto.audio.ShizukuAudio
 import com.simoneluconi.betterauto.phone.CallAccess
 import com.simoneluconi.betterauto.aap.AapTls
+import com.simoneluconi.betterauto.update.AppUpdater
 import com.simoneluconi.betterauto.ui.CarIcon
 import com.simoneluconi.betterauto.ui.CarIcons
 import com.simoneluconi.betterauto.ui.vehicle.WarningAmber
@@ -97,7 +98,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        openRequest.value = intent?.getStringExtra(EXTRA_OPEN)
+        // Only when opened: recreated (a rotation) it stays on the page the user is on
+        if (savedInstanceState == null) openRequest.value = intent?.getStringExtra(EXTRA_OPEN)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // If the app died while connected, the phone may still be muted: put the volume back now
@@ -108,10 +110,14 @@ class MainActivity : ComponentActivity() {
                 var page by rememberSaveable { mutableStateOf(PhonePage.HOME) }
                 val request by openRequest
                 LaunchedEffect(request) {
-                    if (request == OPEN_SMART_HOME) page = PhonePage.SMART_HOME
+                    when (request) {
+                        OPEN_SMART_HOME -> page = PhonePage.SMART_HOME
+                        // The phone certificate and the updates are sections of Settings › Advanced
+                        OPEN_CERTIFICATE, OPEN_UPDATES -> page = PhonePage.ADVANCED
+                    }
                     openRequest.value = null
                 }
-                SelfSignedNotice()
+                SelfSignedNotice(onImport = { page = PhonePage.ADVANCED })
                 // Kept here, above the pages: coming back from settings finds the home page where it was
                 val homeScroll = rememberScrollState()
                 BackHandler(enabled = page != PhonePage.HOME) { page = PhonePage.HOME }
@@ -130,18 +136,34 @@ class MainActivity : ComponentActivity() {
                     PhonePage.SETTINGS -> PhoneSettingsPage(onBack = { page = PhonePage.HOME })
                     // The home page's smart-home card is a shortcut to Settings › Smart home
                     PhonePage.SMART_HOME -> PhoneSettingsPage(onBack = { page = PhonePage.HOME }, start = SettingsCategory.SMART_HOME)
+                    PhonePage.ADVANCED -> PhoneSettingsPage(onBack = { page = PhonePage.HOME }, start = SettingsCategory.ADVANCED)
                 }
             }
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        AppUpdater.phoneAppVisible = true
+        AppUpdater.phoneAppBack(this)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        AppUpdater.phoneAppVisible = false
+        // An update that waited for the app to leave the screen
+        AppUpdater.afterPhoneApp(this)
+    }
+
     companion object {
         const val EXTRA_OPEN = "open"
         const val OPEN_SMART_HOME = "smart_home"
+        const val OPEN_CERTIFICATE = "certificate"
+        const val OPEN_UPDATES = "updates"
     }
 }
 
-private enum class PhonePage { HOME, SETUP, WIRELESS, SETTINGS, SMART_HOME, LICENCES }
+private enum class PhonePage { HOME, SETUP, WIRELESS, SETTINGS, SMART_HOME, ADVANCED, LICENCES }
 
 private enum class StepState { DONE, TODO, OPTIONAL }
 
@@ -237,9 +259,10 @@ private fun PhoneHome(
 /**
  * Once, at the first start with a self-signed phone certificate (our development one): it works only with
  * head units that do not check it, and a factory one refusing the connection should not come as a surprise.
+ * [onImport] opens the settings where a certificate of one's own is imported.
  */
 @Composable
-private fun SelfSignedNotice() {
+private fun SelfSignedNotice(onImport: () -> Unit) {
     val context = LocalContext.current
     val colors = LocalCarColors.current
     val prefs = remember { context.getSharedPreferences(NOTICE_PREFS, Context.MODE_PRIVATE) }
@@ -270,6 +293,10 @@ private fun SelfSignedNotice() {
             }
             CarLabel(stringResource(R.string.self_signed_text), 15.sp, colors.text2, maxLines = 12, lineHeight = 21.sp)
             PillButton(stringResource(R.string.action_understood), primary = true, modifier = Modifier.fillMaxWidth(), onClick = dismiss)
+            PillButton(stringResource(R.string.certificate_import), primary = false, modifier = Modifier.fillMaxWidth()) {
+                dismiss()
+                onImport()
+            }
         }
     }
 }
