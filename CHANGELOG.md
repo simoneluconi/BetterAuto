@@ -6,6 +6,8 @@ version and date.
 
 ## Unreleased
 
+## 0.4.17 (2026-12-16)
+
 ### English
 
 - Shizuku: forks with their own name, such as Shevery, are recognised; before, BetterAuto said Shizuku was not
