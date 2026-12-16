@@ -20,7 +20,7 @@ version and date.
 - Music: the music now starts by itself also when the player kept its app open but with nothing loaded (Symfonik
   after a stop): it gets the play key, as from a headset, and picks its last queue up again. Before, nothing played
   until it was started on the phone.
-- **Quick replies**: an opened chat notification (WhatsApp, Telegram, Messages…: any with a Reply) offers OK, 👍, No
+- **Quick replies**: an opened chat notification (WhatsApp, Signal, Messages…: any with a Reply) offers OK, 👍, No
   and a few more; the reply goes 3 seconds after it is picked, with Cancel until then. **Dictate** writes a reply from
   what you say and shows it; it goes only with Send (Settings › Notifications › Dictated replies turns it off). The
   replies are written, ordered by dragging and put back to the defaults on the phone (Settings › Notifications ›
@@ -47,7 +47,7 @@ version and date.
 - Musica: ora parte da sola anche quando il lettore ha lasciato l'app aperta ma senza niente caricato (Symfonik dopo
   uno stop): riceve il tasto Play, come da delle cuffie, e riprende la sua ultima coda. Prima non suonava niente
   finché non la si avviava dal telefono.
-- **Risposte rapide**: la notifica di una chat aperta (WhatsApp, Telegram, Messaggi…: tutte quelle con Rispondi)
+- **Risposte rapide**: la notifica di una chat aperta (WhatsApp, Signal, Messaggi…: tutte quelle con Rispondi)
   offre OK, 👍, No e qualche altra; la risposta parte 3 secondi dopo averla scelta, con Annulla fino ad allora.
   **Detta** scrive una risposta da quello che dici e te la mostra; parte solo con Invia (Impostazioni › Notifiche ›
   Risposte dettate la disattiva). Le risposte si scrivono, si riordinano trascinandole e si riportano a quelle
