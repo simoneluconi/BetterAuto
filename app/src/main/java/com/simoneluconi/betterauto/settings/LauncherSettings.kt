@@ -91,9 +91,10 @@ enum class AppFullscreenMode { WHEN_CHOSEN, PER_APP, ALWAYS }
 
 /**
  * The space the car's touches are read in: the touchscreen the car declares, the video picture (adapters that declare
- * the car's screen but send the picture's), or Auto: the declared one until a touch shows otherwise, remembered per car.
+ * the car's screen but send the picture's), the visible part's own pixels (adapters that declare the picture but send
+ * the part they show), or Auto: the declared one until a touch shows otherwise, remembered per car (car/TouchSpace).
  */
-enum class TouchMapping { AUTO, DECLARED, PICTURE }
+enum class TouchMapping { AUTO, DECLARED, PICTURE, VISIBLE }
 
 /**
  * Launcher preferences, persisted so the car screen comes back exactly as it was left.

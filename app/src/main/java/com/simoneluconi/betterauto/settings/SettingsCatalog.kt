@@ -581,6 +581,7 @@ object SettingsCatalog {
                 SettingOption(TouchMapping.AUTO, R.string.option_auto),
                 SettingOption(TouchMapping.DECLARED, R.string.option_touch_declared),
                 SettingOption(TouchMapping.PICTURE, R.string.option_touch_picture),
+                SettingOption(TouchMapping.VISIBLE, R.string.option_touch_visible),
             ),
             { it.touchMapping }, LauncherSettings::setTouchMapping,
         ),

@@ -19,7 +19,9 @@ import android.view.Surface
 import com.simoneluconi.betterauto.EventLog
 import com.simoneluconi.betterauto.audio.CarAudio
 import com.simoneluconi.betterauto.car.CarState
+import com.simoneluconi.betterauto.car.TouchArea
 import com.simoneluconi.betterauto.car.TouchSpace
+import com.simoneluconi.betterauto.car.Viewport
 import com.simoneluconi.betterauto.media.KeyScrub
 import com.simoneluconi.betterauto.media.NowPlaying
 import com.simoneluconi.betterauto.notifications.CarNotifications
@@ -52,11 +54,24 @@ class Projection(val context: Context) {
 
     private fun touchPrefs() = context.getSharedPreferences("touch", Context.MODE_PRIVATE)
 
-    private fun touchesInFrame(key: String) = touchPrefs().getStringSet(KEY_IN_FRAME, emptySet())!!.contains(key)
-
-    private fun rememberTouchesInFrame(key: String) {
+    /** What the head unit's touches showed in an earlier session ([TouchSpace]), one set of keys per area. */
+    private fun rememberedTouchArea(key: String): TouchArea {
         val prefs = touchPrefs()
-        prefs.edit().putStringSet(KEY_IN_FRAME, prefs.getStringSet(KEY_IN_FRAME, emptySet())!! + key).apply()
+        return when {
+            prefs.getStringSet(KEY_IN_FRAME, emptySet())!!.contains(key) -> TouchArea.FRAME
+            prefs.getStringSet(KEY_IN_VISIBLE, emptySet())!!.contains(key) -> TouchArea.VISIBLE
+            else -> TouchArea.DECLARED
+        }
+    }
+
+    private fun rememberTouchArea(key: String, area: TouchArea) {
+        val set = when (area) {
+            TouchArea.FRAME -> KEY_IN_FRAME
+            TouchArea.VISIBLE -> KEY_IN_VISIBLE
+            TouchArea.DECLARED -> return
+        }
+        val prefs = touchPrefs()
+        prefs.edit().putStringSet(set, prefs.getStringSet(set, emptySet())!! + key).apply()
     }
     private val keyDownTimes = HashMap<Int, Long>()
 
@@ -156,21 +171,22 @@ class Projection(val context: Context) {
         // One head unit with one touchscreen and one picture: the same firmware sends its touches the same way
         val touchKey = "$headUnit|${touchWidth}x$touchHeight|${width}x$height"
         val space = touchSpace?.takeIf { it.first == touchKey }?.second
-            ?: TouchSpace(touchWidth, touchHeight, touchesInFrame(touchKey)).also {
+            ?: TouchSpace(touchWidth, touchHeight, viewport, rememberedTouchArea(touchKey)).also {
                 touchSpace = touchKey to it
-                if (it.inFrame) EventLog.log("Input: touches taken in the ${width}x$height frame, as this head unit sent them last time")
+                if (it.area != TouchArea.DECLARED) EventLog.log("Input: touches taken in ${describe(it.area, viewport)}, as this head unit sent them last time")
             }
         val xs = IntArray(pointers.size) { pointers[it].x }
         val ys = IntArray(pointers.size) { pointers[it].y }
-        val wasInFrame = space.inFrame
-        val (spaceWidth, spaceHeight) = when (LauncherSettings.get(context).touchMapping.value) {
-            TouchMapping.AUTO -> space.size(xs, ys, width, height)
-            TouchMapping.DECLARED -> touchWidth to touchHeight
-            TouchMapping.PICTURE -> width to height
+        val mapping = LauncherSettings.get(context).touchMapping.value
+        if (mapping == TouchMapping.AUTO && space.observe(xs, ys)) {
+            EventLog.log("Input: touch at ${xs[0]},${ys[0]} with a ${touchWidth}x$touchHeight touchscreen declared, taken in ${describe(space.area, viewport)} from now on")
+            rememberTouchArea(touchKey, space.area)
         }
-        if (space.inFrame && !wasInFrame) {
-            EventLog.log("Input: touch at ${xs[0]},${ys[0]} beyond the ${touchWidth}x$touchHeight touchscreen declared, taken in the ${width}x$height frame from now on")
-            rememberTouchesInFrame(touchKey)
+        val area = when (mapping) {
+            TouchMapping.AUTO -> space.area
+            TouchMapping.DECLARED -> TouchArea.DECLARED
+            TouchMapping.PICTURE -> TouchArea.FRAME
+            TouchMapping.VISIBLE -> TouchArea.VISIBLE
         }
 
         val properties = Array(pointers.size) { i ->
@@ -180,7 +196,13 @@ class Projection(val context: Context) {
             }
         }
         val coords = Array(pointers.size) { i ->
-            val (frameX, frameY) = viewport.touchToFrame(pointers[i].x.toFloat(), pointers[i].y.toFloat(), spaceWidth, spaceHeight)
+            val touchX = pointers[i].x.toFloat()
+            val touchY = pointers[i].y.toFloat()
+            val (frameX, frameY) = when (area) {
+                TouchArea.DECLARED -> viewport.touchToFrame(touchX, touchY, touchWidth, touchHeight)
+                TouchArea.FRAME -> viewport.touchToFrame(touchX, touchY, width, height)
+                TouchArea.VISIBLE -> viewport.visibleToFrame(touchX, touchY)
+            }
             MotionEvent.PointerCoords().apply {
                 x = frameX
                 y = frameY
@@ -267,6 +289,16 @@ class Projection(val context: Context) {
 
         /** The head units (see the touch key) whose touches came in the frame's space. */
         private const val KEY_IN_FRAME = "in_frame"
+
+        /** The head units whose touches came in the visible part's own pixels. */
+        private const val KEY_IN_VISIBLE = "in_visible"
+
+        /** The log's words for a touch area. */
+        private fun describe(area: TouchArea, viewport: Viewport) = when (area) {
+            TouchArea.DECLARED -> "the touchscreen declared"
+            TouchArea.FRAME -> "the ${viewport.frameWidth}x${viewport.frameHeight} frame"
+            TouchArea.VISIBLE -> "the ${viewport.width}x${viewport.height} visible part"
+        }
 
         /** The projection currently on the car screen, if any (used by debug tools). */
         @Volatile

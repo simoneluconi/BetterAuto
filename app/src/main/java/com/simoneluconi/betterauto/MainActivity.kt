@@ -752,7 +752,7 @@ private fun shizukuStep(context: Context): Step {
             CarIcons.Settings, title, text(R.string.step_shizuku_text_stopped), StepState.OPTIONAL,
             action = context.getString(R.string.action_open_shizuku),
             onAction = {
-                context.packageManager.getLaunchIntentForPackage(ShizukuAudio.PACKAGE)?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                ShizukuAudio.launchIntent(context)?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             },
         )
         ShizukuAudio.State.NOT_ALLOWED -> Step(
@@ -763,7 +763,7 @@ private fun shizukuStep(context: Context): Step {
             CarIcons.Settings, title, text(R.string.step_shizuku_text_ready), StepState.DONE,
             link = context.getString(R.string.action_open_shizuku),
             onLink = {
-                context.packageManager.getLaunchIntentForPackage(ShizukuAudio.PACKAGE)?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                ShizukuAudio.launchIntent(context)?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             },
         )
     }

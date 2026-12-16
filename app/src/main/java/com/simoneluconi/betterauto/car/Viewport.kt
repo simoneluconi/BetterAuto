@@ -43,6 +43,9 @@ data class Viewport(
         }
     }
 
+    /** A point in the visible part's own pixels, from its top left corner, to frame pixels. */
+    fun visibleToFrame(x: Float, y: Float): Pair<Float, Float> = left + x to top + y
+
     companion object {
         fun full(width: Int, height: Int) = Viewport(width, height, 0, 0, width, height)
 

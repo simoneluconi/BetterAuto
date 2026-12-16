@@ -2,6 +2,7 @@ package com.simoneluconi.betterauto.audio
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -23,6 +24,17 @@ import java.util.concurrent.TimeUnit
 object ShizukuAudio {
     const val PACKAGE = "moe.shizuku.privileged.api"
     const val PLAY_STORE = "https://play.google.com/store/apps/details?id=$PACKAGE"
+
+    /** Shizuku and the forks that keep its API under their own name (Shevery); also listed in the manifest's queries. */
+    private val MANAGERS = listOf(PACKAGE, "com.hamondev.shevery")
+
+    /** The Shizuku app installed (or a fork of it), the one to open; null when none is. */
+    fun managerPackage(context: Context): String? =
+        MANAGERS.firstOrNull { runCatching { context.packageManager.getPackageInfo(it, 0) }.isSuccess }
+
+    /** Opens the Shizuku app (or the fork installed). */
+    fun launchIntent(context: Context): Intent? =
+        managerPackage(context)?.let { context.packageManager.getLaunchIntentForPackage(it) }
 
     enum class State { NOT_INSTALLED, NOT_RUNNING, NOT_ALLOWED, READY }
 
@@ -71,8 +83,8 @@ object ShizukuAudio {
         if (running()) Shizuku.requestPermission(PERMISSION_REQUEST)
     }
 
-    private fun installed(context: Context) =
-        runCatching { context.packageManager.getPackageInfo(PACKAGE, 0) }.isSuccess
+    // A running server counts whatever app started it: a fork we don't know by name works just the same
+    private fun installed(context: Context) = managerPackage(context) != null || running()
 
     // Shizuku before v11 had another API: treat it as not running, the user can update it
     private fun running() = runCatching { Shizuku.pingBinder() && !Shizuku.isPreV11() }.getOrDefault(false)

@@ -77,6 +77,8 @@
     <queries>
         <!-- Shizuku, optional: to tell the driver whether it is installed -->
         <package android:name="moe.shizuku.privileged.api" />
+        <!-- Shevery, a fork of Shizuku with its own package name -->
+        <package android:name="com.hamondev.shevery" />
         <!-- Home Assistant's companion app: its icon in the app bar, and the phone app suggests linking -->
         <package android:name="io.homeassistant.companion.android" />
         <package android:name="io.homeassistant.companion.android.minimal" />

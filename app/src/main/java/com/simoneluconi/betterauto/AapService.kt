@@ -685,7 +685,7 @@ class AapService : Service() {
             @Suppress("NAME_SHADOWING")
             val body = body ?: context.getString(text)
             val app = PendingIntent.getActivity(context, 3, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-            val shizuku = context.packageManager.getLaunchIntentForPackage(ShizukuAudio.PACKAGE)
+            val shizuku = ShizukuAudio.launchIntent(context)
                 ?.let { PendingIntent.getActivity(context, 4, it, PendingIntent.FLAG_IMMUTABLE) }
             val builder = Notification.Builder(context, PROBLEM_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)

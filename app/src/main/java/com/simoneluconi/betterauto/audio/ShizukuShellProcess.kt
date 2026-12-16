@@ -149,7 +149,9 @@ internal object ShizukuShellProcess {
     fun forget(context: Context) = prefs(context).edit().remove(KEY_PHONE).apply()
 
     private fun phoneKey(context: Context): String {
-        val shizuku = runCatching { context.packageManager.getPackageInfo(ShizukuAudio.PACKAGE, 0).longVersionCode }.getOrDefault(0L)
+        val shizuku = runCatching {
+            context.packageManager.getPackageInfo(ShizukuAudio.managerPackage(context)!!, 0).longVersionCode
+        }.getOrDefault(0L)
         return "${Build.FINGERPRINT}|$shizuku"
     }
 

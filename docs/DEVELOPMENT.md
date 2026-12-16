@@ -100,8 +100,10 @@ Each file explains itself and can be deleted to go back to the packaged behaviou
 
 Google's Desktop Head Unit (DHU, SDK Manager > SDK Tools > "Android Auto Desktop Head Unit Emulator",
 installed in `<sdk>\extras\google\auto`) is a head unit on the PC, with no Pi: Google's own implementation,
-so it behaves closer to a factory car than aasdk, and it accepts our self-signed certificate. The phone only
-needs USB debugging (cable or wireless ADB).
+so it behaves closer to a factory car than aasdk. Like a factory car it verifies the phone's certificate: with our
+self-signed development pair it ends the session ("Invalid peer certificate name", then "Verify returned: self
+signed certificate"), so it needs a build with a certificate issued by Google (see "TLS certificate"). The phone
+only needs USB debugging (cable or wireless ADB).
 
 ```bat
 scripts\dhu.cmd                          :: 1920x1080 touch screen
@@ -374,7 +376,8 @@ the repository, and since an APK may carry only one pair the build leaves ours o
 yours are missing.
 
 The files in the repository are a throwaway self-signed development certificate. aasdk-based head units
-and Google's Desktop Head Unit do not verify the phone's certificate; factory head units expect one issued by Google, so BetterAuto only
+do not verify the phone's certificate; factory head units and Google's Desktop Head Unit (2.0 and 2.1) expect one
+issued by Google (the DHU checks the subject name, then the chain), so BetterAuto only
 works with head units that skip the check (see the README). When a car refuses the connection, the phone shows a
 notification explaining the reason (`ConnectionProblem`); `--es problem <name>` on the debug broadcast
 shows any of them without a car.

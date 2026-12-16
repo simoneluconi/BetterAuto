@@ -6,6 +6,24 @@ version and date.
 
 ## Unreleased
 
+### English
+
+- Shizuku: forks with their own name, such as Shevery, are recognised; before, BetterAuto said Shizuku was not
+  installed.
+- Touch: with an adapter that asks for a picture with margins and sends its touches in the part it shows (a box
+  running OpenAuto), taps landed a quarter of the screen too high. Auto now notices from a touch near the top or the
+  side, and remembers it per car; "Visible part" in Touch position sets it by hand. A tap in the margins of Google's
+  Desktop Head Unit no longer throws its touches off for good.
+
+### Italiano
+
+- Shizuku: vengono riconosciuti i fork con un nome tutto loro, come Shevery; prima BetterAuto diceva che Shizuku
+  non era installato.
+- Tocco: con un adattatore che chiede un'immagine con i margini e manda i tocchi nella parte che mostra (un box con
+  OpenAuto), i tocchi finivano un quarto di schermo più in alto. Automatico ora se ne accorge da un tocco vicino al
+  bordo in alto o di lato, e lo ricorda per ogni auto; "Parte visibile" in Posizione del tocco lo imposta a mano. Un
+  tocco nei margini del Desktop Head Unit di Google non sposta più i tocchi per sempre.
+
 ## 0.4.16 (2026-12-16)
 
 ### English

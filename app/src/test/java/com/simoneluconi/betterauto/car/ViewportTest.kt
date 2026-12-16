@@ -39,4 +39,10 @@ class ViewportTest {
         // One the shape of the frame reports frame coordinates
         assertEquals(960f to 540f, area.touchToFrame(960f, 540f, 1920, 1080))
     }
+
+    @Test
+    fun visiblePixelsAreOnlyOffset() {
+        val area = Viewport.centered(1920, 1080, 1920, 720)
+        assertEquals(1830f to 238f, area.visibleToFrame(1830f, 58f))
+    }
 }
