@@ -121,9 +121,12 @@ private const val NARROW_RATIO = 1.45f
 /** Progress bar refresh: as often as the knob moves a pixel, within these bounds. */
 private const val MIN_PROGRESS_STEP_MS = 50L
 private const val MAX_PROGRESS_STEP_MS = 500L
-/** The knob's halo: one breath in and out, and how often it is drawn while playing (about 12 times a second). */
+/**
+ * The knob's halo: one breath in and out, and how often it is drawn while playing (about 6 times a second:
+ * every drawing is a video frame over the car's link, and at 12 the whole drive streamed 12 fps for it).
+ */
 private const val PULSE_PERIOD_MS = 1600L
-private const val PULSE_STEP_MS = 80L
+private const val PULSE_STEP_MS = 160L
 /** The played part's halo: layers of the bar's shape, each [GLOW_ALPHA] on the others, so it fades outward. */
 private const val GLOW_LAYERS = 7
 private const val GLOW_ALPHA = 0.04f

@@ -66,4 +66,40 @@ class AudioPacingTest {
         assertEquals(AudioPacing.BASE_MS, pace.allowanceMs)
         assertFalse(pace.tighten(now + AudioPacing.CALM_MS))
     }
+
+    @Test
+    fun aStepBackUndoneAtOnceWaitsLongerNextTime() {
+        val pace = AudioPacing(bytesPerMs)
+        var now = 0L
+        pace.loosen(now)
+        now += AudioPacing.LOOSEN_GAP_MS
+        pace.loosen(now)
+        assertEquals(AudioPacing.BASE_MS + 2 * AudioPacing.STEP_MS, pace.allowanceMs)
+
+        // Calm, a step back, and trouble right after it: twice the calm before the next try
+        now += AudioPacing.CALM_MS
+        assertTrue(pace.tighten(now))
+        now += 5_000
+        assertTrue(pace.loosen(now))
+        assertEquals(2 * AudioPacing.CALM_MS, pace.calmMs)
+        assertFalse(pace.tighten(now + AudioPacing.CALM_MS))
+        // More trouble in the same spell doesn't double it again
+        pace.loosen(now + 1_000)
+        assertEquals(2 * AudioPacing.CALM_MS, pace.calmMs)
+
+        // It keeps growing while every step back is undone, up to the most
+        repeat(10) {
+            now += pace.calmMs + 1_000
+            assertTrue(pace.tighten(now))
+            pace.loosen(now + 1_000)
+            now += 1_000
+        }
+        assertEquals(AudioPacing.MAX_CALM_MS, pace.calmMs)
+
+        // A step back that holds changes nothing
+        now += pace.calmMs + 1_000
+        assertTrue(pace.tighten(now))
+        pace.loosen(now + AudioPacing.CALM_MS + 1)
+        assertEquals(AudioPacing.MAX_CALM_MS, pace.calmMs)
+    }
 }

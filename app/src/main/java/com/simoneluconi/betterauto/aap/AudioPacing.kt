@@ -25,6 +25,15 @@ internal class AudioPacing(private val bytesPerMs: Double) {
     private var lastTroubleAt = 0L
     private var lastLoosenAt = Long.MIN_VALUE / 2
 
+    /**
+     * How long it must stay calm before a step back. A step back followed by trouble within [CALM_MS] was one too
+     * many for this link: it waits twice as long before trying again, up to [MAX_CALM_MS]. A car that acks late
+     * (through a dongle, with the phone on its Bluetooth) dropped 20 ms every 30 to 60 s, each step back undone.
+     */
+    var calmMs = CALM_MS
+        private set
+    private var lastTightenAt = Long.MIN_VALUE / 2
+
     val inFlightMs: Int get() = (inFlightBytes / bytesPerMs).toInt()
 
     /** Bytes that may still go out now; at least one message always may when nothing is out. */
@@ -51,17 +60,22 @@ internal class AudioPacing(private val bytesPerMs: Double) {
     /** The car showed it needs more ahead: one step more, at most once per [LOOSEN_GAP_MS]. Returns true if changed. */
     fun loosen(nowMs: Long): Boolean {
         lastTroubleAt = nowMs
+        if (nowMs - lastTightenAt < CALM_MS) {
+            calmMs = (calmMs * 2).coerceAtMost(MAX_CALM_MS)
+            lastTightenAt = Long.MIN_VALUE / 2
+        }
         if (allowanceMs >= MAX_MS || nowMs - lastLoosenAt < LOOSEN_GAP_MS) return false
         allowanceMs = (allowanceMs + STEP_MS).coerceAtMost(MAX_MS)
         lastLoosenAt = nowMs
         return true
     }
 
-    /** After [CALM_MS] without trouble, one step back toward [BASE_MS]. Returns true if changed. */
+    /** After [calmMs] without trouble, one step back toward [BASE_MS]. Returns true if changed. */
     fun tighten(nowMs: Long): Boolean {
-        if (allowanceMs <= BASE_MS || nowMs - lastTroubleAt < CALM_MS) return false
+        if (allowanceMs <= BASE_MS || nowMs - lastTroubleAt < calmMs) return false
         allowanceMs = (allowanceMs - STEP_MS).coerceAtLeast(BASE_MS)
         lastTroubleAt = nowMs
+        lastTightenAt = nowMs
         return true
     }
 
@@ -77,5 +91,6 @@ internal class AudioPacing(private val bytesPerMs: Double) {
         const val STALL_MS = 500L
         const val LOOSEN_GAP_MS = 2_000L
         const val CALM_MS = 30_000L
+        const val MAX_CALM_MS = 240_000L
     }
 }

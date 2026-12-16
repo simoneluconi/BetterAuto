@@ -6,6 +6,24 @@ version and date.
 
 ## Unreleased
 
+## 0.4.16 (2026-12-16)
+
+### English
+
+- Music: the pulse of the progress bar's knob is drawn half as often, so a drive with the music on screen sends the
+  car about 6 frames a second instead of 12.
+- Car audio: with a car that confirms the sound late (often through a wireless dongle), the phone no longer cuts
+  20 ms of music every half minute or so. Once a step back toward a shorter delay fails, it waits longer before
+  trying again (up to 4 minutes).
+
+### Italiano
+
+- Musica: la pulsazione del cursore della barra di avanzamento viene disegnata la metà delle volte, così un viaggio con
+  la musica sullo schermo manda all'auto circa 6 fotogrammi al secondo invece di 12.
+- Audio in auto: con un'auto che conferma il suono in ritardo (spesso con un dongle wireless), il telefono non taglia
+  più 20 ms di musica ogni mezzo minuto circa. Se un passo verso un ritardo più corto fallisce, aspetta di più prima di
+  riprovare (fino a 4 minuti).
+
 ## 0.4.15 (2026-12-14)
 
 ### English

@@ -264,7 +264,7 @@ class AudioSinkChannel(
             }
             // Dropping again and again: this car needs more ahead than we allow
             if (dropped && pace != null && pace.loosen(SystemClock.elapsedRealtime())) {
-                EventLog.log("$label: audio dropped to keep up, allowing ${pace.allowanceMs} ms ahead")
+                EventLog.log("$label: audio dropped to keep up, allowing ${pace.allowanceMs} ms ahead (a step back after ${pace.calmMs / 1000} s calm)")
             }
         }
     }

@@ -317,6 +317,10 @@ object PhoneAppDisplay {
         }
 
         override fun onSecureWindow(shown: Boolean) {
+            // Logged on changes only: a tester's "all black" tells whether the system said so or not
+            if (shown != _secure.value) {
+                EventLog.log("Phone apps: ${_open.value ?: "the app"} ${if (shown) "protects its screen, our page shown instead" else "no longer protects its screen"}")
+            }
             _secure.value = shown
         }
     }
