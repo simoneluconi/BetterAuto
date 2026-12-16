@@ -6,6 +6,8 @@ version and date.
 
 ## Unreleased
 
+## 0.4.18 (2026-12-16)
+
 ### English
 
 - Touch calibration: a car whose screen leaves a doubt about where its taps are (adapters that state one touchscreen
