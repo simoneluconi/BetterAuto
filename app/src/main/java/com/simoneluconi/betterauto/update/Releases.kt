@@ -2,8 +2,11 @@ package com.simoneluconi.betterauto.update
 
 import org.json.JSONArray
 
-/** A published version: its number (x.y.z) and its APK. */
-data class Release(val version: String, val apkUrl: String, val apkSize: Long)
+/**
+ * A published version: its number (x.y.z) and its APK, with the size and SHA-256 (lowercase hex) GitHub lists for
+ * it; null [apkSha256] when it lists none (files uploaded before GitHub started computing them).
+ */
+data class Release(val version: String, val apkUrl: String, val apkSize: Long, val apkSha256: String? = null)
 
 /** GitHub's list of releases, read without Android: pure, tested on the JVM. */
 object Releases {
@@ -11,7 +14,7 @@ object Releases {
 
     /**
      * The newest release above [current] with an APK among its files, from GitHub's list of releases (JSON);
-     * null when there is none. Pre-releases count (the 0.x versions are published as such), drafts don't.
+     * null when there is none. Pre-releases count (0.4.18 and older were published as such), drafts don't.
      */
     fun newest(json: String, current: String): Release? {
         val list = JSONArray(json)
@@ -26,10 +29,15 @@ object Releases {
             val apk = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
                 .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) } ?: continue
             val url = apk.optString("browser_download_url").takeIf { it.startsWith("https://") } ?: continue
-            best = Release(version, url, apk.optLong("size"))
+            best = Release(version, url, apk.optLong("size"), sha256Of(apk.optString("digest")))
         }
         return best
     }
+
+    private val SHA256 = Regex("""sha256:([0-9a-fA-F]{64})""")
+
+    /** The hex of GitHub's "sha256:<hex>" digest of a file; null for none or another kind. */
+    internal fun sha256Of(digest: String): String? = SHA256.matchEntire(digest.trim())?.groupValues?.get(1)?.lowercase()
 
     private val NAME = Regex("""[A-Za-z0-9_.-]+""")
 

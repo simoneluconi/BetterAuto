@@ -38,6 +38,7 @@ import com.simoneluconi.betterauto.settings.ScreenShape
 import com.simoneluconi.betterauto.settings.WidgetChoice
 import com.simoneluconi.betterauto.settings.LauncherSettings
 import com.simoneluconi.betterauto.settings.MicSource
+import com.simoneluconi.betterauto.video.VideoQuality
 import com.simoneluconi.betterauto.voice.Dictation
 import com.simoneluconi.betterauto.voice.VoiceAssistant
 import com.simoneluconi.betterauto.voice.VoiceState
@@ -94,7 +95,11 @@ import kotlin.concurrent.thread
  *   ... --ez restartVideo true  rebuild the car screen pipeline, as the stall watchdog does
  *   ... --es redraw decor    draw the car screen again at one level: decor, views (every view), texture (the
  *                            phone app's picture), layout: to find where a stale picture lives
- *   ... --es uiSize larger   "Size on the car screen": smaller, auto, larger or largest;
+ *   ... --es uiSize larger   "Size on the car screen": p70, p80, smaller (90%), auto, larger (110%), largest (120%),
+ *                            p135 or p150;
+ *   ... --es videoQuality light  "Video quality": light, standard or high (from the next connection)
+ *   ... --es pixelAspect 1.4  pretend the car's pixels are that much wider than tall (its pixel_aspect_ratio):
+ *                            the car screen is drawn again at once; "off" back to the car's own
  *   ... --es wifiJoin "ssid,password,WPA2_WPA3_PERSONAL"  the wireless WiFi join alone (WifiJoin), result in the log
  *   ... --es wireless AA:BB:CC:DD:EE:FF  a wireless connection to that Bluetooth device, as the phone page starts it
  *   ... --ez allowCalls true  ask Shizuku again to let us manage ongoing calls, what it said in the log
@@ -302,6 +307,15 @@ class DebugInputReceiver : BroadcastReceiver() {
         intent.getStringExtra("uiSize")?.let { name ->
             UiSize.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
                 ?.let { LauncherSettings.get(context).setUiSize(it) }
+        }
+        intent.getStringExtra("videoQuality")?.let { name ->
+            VideoQuality.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+                ?.let { LauncherSettings.get(context).setVideoQuality(it) }
+        }
+        intent.getStringExtra("pixelAspect")?.let { value ->
+            VideoChannel.forcedPixelAspect = value.toFloatOrNull()?.takeIf { it in 0.5f..2f }
+            EventLog.log("Debug: pixel aspect ${VideoChannel.forcedPixelAspect ?: "as the car says"}")
+            thread(name = "debug-video-restart") { VideoChannel.active?.restartStreaming() }
         }
         intent.getStringExtra("formats")?.let { name ->
             FormatRegion.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }

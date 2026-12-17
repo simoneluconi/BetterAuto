@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import com.simoneluconi.betterauto.phone.followMinutes
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 
@@ -44,6 +46,8 @@ internal fun rememberMinute(): ZonedDateTime {
         now = currentMinute()
         onDispose { context.unregisterReceiver(receiver) }
     }
+    // And our own tick, on time when the system's comes late or not at all
+    LaunchedEffect(Unit) { followMinutes { now = currentMinute() } }
     return now
 }
 

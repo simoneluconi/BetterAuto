@@ -18,9 +18,8 @@ project is also a fairly complete map of what it takes to replace Android Auto o
 
 ## Download
 
-**[⬇️ Get the latest version](https://github.com/simoneluconi/BetterAuto/releases)**: open the link on the
-phone, tap the newest release, then `BetterAuto-x.y.z.apk` under *Assets*, and allow your browser to install
-apps when Android asks. Android 10 or newer.
+**[⬇️ Get the latest version](https://github.com/simoneluconi/BetterAuto/releases/latest)**: open the link on
+the phone, tap `BetterAuto-x.y.z.apk` under *Assets*, and allow your browser to install apps when Android asks. Android 10 or newer.
 
 Install it once: from then on **BetterAuto updates itself** from these releases, on Wi-Fi, when no car is
 connected and the app is closed, keeping your settings (Settings › Advanced › Updates: automatic, notify only or

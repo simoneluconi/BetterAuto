@@ -22,6 +22,7 @@ import android.telephony.TelephonyDisplayInfo
 import android.telephony.TelephonyManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
@@ -115,8 +117,8 @@ object PhoneSignal {
 }
 
 /**
- * Clock and phone indicators for the status bar, driven by the system's own events: the minute tick,
- * the battery, the signal strength ([PhoneSignal]) and the default network. Nothing is polled.
+ * Clock and phone indicators for the status bar, driven by the system's own events: the minute tick (and our own,
+ * [followMinutes]), the battery, the signal strength ([PhoneSignal]) and the default network.
  */
 @Composable
 fun rememberPhoneStatus(): PhoneStatus {
@@ -152,10 +154,33 @@ fun rememberPhoneStatus(): PhoneStatus {
             runCatching { connectivity?.unregisterNetworkCallback(network) }
         }
     }
+    // Our own tick as well: the clock must turn on time even when the system's comes late or not at all
+    LaunchedEffect(Unit) { followMinutes { status = status.copy(at = LocalDateTime.now()) } }
     return remember(status, signal) {
         status.copy(signalLevel = signal.level, network = signal.network, secondSignalLevel = signal.secondLevel)
     }
 }
+
+/**
+ * Calls [onMinute] whenever a new minute begins on the phone's clock, a few milliseconds after it does, until
+ * cancelled. The system's minute tick alone is not enough for a clock on screen: some phones hold it back (asleep,
+ * saving battery) and the car's clock stood still. Looked at every second's start rather than waiting a minute, so a
+ * clock set again (by the network, by hand) can't leave it seconds behind either.
+ */
+suspend fun followMinutes(onMinute: () -> Unit) {
+    var minute = System.currentTimeMillis() / MINUTE_MS
+    while (true) {
+        delay(SECOND_MS - System.currentTimeMillis() % SECOND_MS + 5)
+        val now = System.currentTimeMillis() / MINUTE_MS
+        if (now != minute) {
+            minute = now
+            onMinute()
+        }
+    }
+}
+
+private const val SECOND_MS = 1_000L
+private const val MINUTE_MS = 60_000L
 
 private fun initial(context: Context): PhoneStatus {
     val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))

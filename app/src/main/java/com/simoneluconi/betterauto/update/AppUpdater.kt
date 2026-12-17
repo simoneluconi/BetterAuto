@@ -327,6 +327,8 @@ object AppUpdater {
         EventLog.log("Updates: downloading ${release.version}")
         try {
             val request = Request.Builder().url(release.apkUrl).header("User-Agent", USER_AGENT).build()
+            val digest = MessageDigest.getInstance("SHA-256")
+            var done = 0L
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) throw IOException("the download answered ${response.code}")
                 val body = response.body ?: throw IOException("the download is empty")
@@ -334,12 +336,12 @@ object AppUpdater {
                 body.byteStream().use { input ->
                     part.outputStream().use { output ->
                         val buffer = ByteArray(64 * 1024)
-                        var done = 0L
                         var shown = -1
                         while (true) {
                             val n = input.read(buffer)
                             if (n < 0) break
                             output.write(buffer, 0, n)
+                            digest.update(buffer, 0, n)
                             done += n
                             if (done > MAX_APK_BYTES) throw IOException("the file is bigger than any APK of ours")
                             val percent = if (total > 0) (done * 100 / total).toInt().coerceIn(0, 100) else 0
@@ -350,6 +352,16 @@ object AppUpdater {
                         }
                     }
                 }
+            }
+            // The file GitHub lists, whole and unchanged: a cut or damaged download is fetched again at the next check
+            if (release.apkSize > 0 && done != release.apkSize) {
+                throw IOException("$done bytes arrived instead of ${release.apkSize}")
+            }
+            val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
+            when (release.apkSha256) {
+                null -> EventLog.log("Updates: GitHub lists no SHA-256 for ${release.version}, the signing key is checked alone")
+                sha256 -> EventLog.log("Updates: ${release.version} matches the SHA-256 GitHub lists")
+                else -> throw IOException("its SHA-256 is not the one GitHub lists")
             }
         } catch (e: Exception) {
             part.delete()

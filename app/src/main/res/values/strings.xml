@@ -826,7 +826,19 @@
     <string name="settings_driver_side">Steering wheel</string>
     <string name="settings_driver_side_desc">Which side the driver sits: the bar and the big home widget go on that side. Auto: as the car says, left if it says nothing.</string>
     <string name="settings_ui_size">Size on the car screen</string>
-    <string name="settings_ui_size_desc">How big text, buttons and the map are drawn. Auto: as the car says for its screen. The screen is drawn again when it changes.</string>
+    <string name="settings_ui_size_desc">How big text, buttons, the map and phone apps are drawn. Auto: made for this car\'s screen. The screen is drawn again when it changes.</string>
+    <string name="option_size_70" formatted="false">70%</string>
+    <string name="option_size_80" formatted="false">80%</string>
+    <string name="option_size_90" formatted="false">90%</string>
+    <string name="option_size_110" formatted="false">110%</string>
+    <string name="option_size_120" formatted="false">120%</string>
+    <string name="option_size_135" formatted="false">135%</string>
+    <string name="option_size_150" formatted="false">150%</string>
+    <string name="settings_video_quality">Video quality</string>
+    <string name="settings_video_quality_desc">Light: up to 720p at 30 frames a second, for a phone that gets hot or a slow wireless link. Standard: up to 1080p, 30 frames a second wireless. High: the most the car takes. From the next connection.</string>
+    <string name="option_video_light">Light</string>
+    <string name="option_video_standard">Standard</string>
+    <string name="option_video_high">High</string>
     <string name="option_size_smaller">Smaller</string>
     <string name="option_size_larger">Larger</string>
     <string name="option_size_largest">Largest</string>

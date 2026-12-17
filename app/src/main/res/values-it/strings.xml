@@ -824,7 +824,19 @@
     <string name="settings_driver_side">Volante</string>
     <string name="settings_driver_side_desc">Da che parte siede chi guida: la barra e il widget grande della Home vanno da quel lato. Automatico: come dice l\'auto, a sinistra se non dice niente.</string>
     <string name="settings_ui_size">Dimensione sullo schermo dell\'auto</string>
-    <string name="settings_ui_size_desc">Quanto sono grandi testi, pulsanti e mappa. Automatico: come dice l\'auto per il suo schermo. Quando cambia, lo schermo viene ridisegnato.</string>
+    <string name="settings_ui_size_desc">Quanto sono grandi testi, pulsanti, mappa e app del telefono. Automatico: fatta per lo schermo di questa auto. Quando cambia, lo schermo viene ridisegnato.</string>
+    <string name="option_size_70" formatted="false">70%</string>
+    <string name="option_size_80" formatted="false">80%</string>
+    <string name="option_size_90" formatted="false">90%</string>
+    <string name="option_size_110" formatted="false">110%</string>
+    <string name="option_size_120" formatted="false">120%</string>
+    <string name="option_size_135" formatted="false">135%</string>
+    <string name="option_size_150" formatted="false">150%</string>
+    <string name="settings_video_quality">Qualità video</string>
+    <string name="settings_video_quality_desc">Leggera: fino a 720p a 30 fotogrammi al secondo, per un telefono che scalda o un wireless lento. Standard: fino a 1080p, 30 fotogrammi al secondo in wireless. Alta: il massimo che l\'auto accetta. Dalla prossima connessione.</string>
+    <string name="option_video_light">Leggera</string>
+    <string name="option_video_standard">Standard</string>
+    <string name="option_video_high">Alta</string>
     <string name="option_size_smaller">Più piccola</string>
     <string name="option_size_larger">Più grande</string>
     <string name="option_size_largest">Molto grande</string>

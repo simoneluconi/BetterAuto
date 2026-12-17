@@ -24,6 +24,11 @@ data class Viewport(
     val height: Int,
     /** Parts of the visible area that may be covered (curved glass, bezels): background only, no controls. */
     val insets: Edges = Edges.None,
+    /**
+     * Width over height of one pixel as the car's screen shows it (1: square). The launcher is laid out that much
+     * wider and squeezed back into the frame, so that the car's stretch makes circles round again.
+     */
+    val pixelAspect: Float = 1f,
 ) {
     val isFullFrame get() = left == 0 && top == 0 && width == frameWidth && height == frameHeight
 

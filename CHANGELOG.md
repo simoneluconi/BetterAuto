@@ -6,6 +6,37 @@ version and date.
 
 ## Unreleased
 
+### English
+
+- **Video quality** (Settings › Display › More options): Light (up to 720p, 30 frames a second, for a phone that
+  gets hot or a slow wireless link), Standard (up to 1080p, the default) or High (the most the car takes). BetterAuto
+  now picks the biggest picture the car offers within it, leaving out sizes of another shape, and keeps the bitrate
+  within a ceiling, lower over wireless, where Standard also sends 30 frames a second.
+- **Size on the car screen** goes from 70% to 150% (it was 90–120%): for screens where everything looked too small
+  or too big. It applies to text, buttons, the map and phone apps.
+- Head units whose screen shows every pixel wider than tall (some aftermarket units) now get a picture with the
+  right proportions: no more stretched circles and text, and taps land where they should.
+- Updates: the downloaded file must also match the size and SHA-256 checksum GitHub lists for it, or it is fetched
+  again.
+- The clock in the top bar (and the clock and calendar widgets) no longer stops at times: it no longer waits only for
+  the phone's minute signal, which some phones hold back.
+
+### Italiano
+
+- **Qualità video** (Impostazioni › Aspetto › Altre opzioni): Leggera (fino a 720p, 30 fotogrammi al secondo, per un
+  telefono che scalda o un wireless lento), Standard (fino a 1080p, la predefinita) o Alta (il massimo che l'auto
+  accetta). BetterAuto ora sceglie l'immagine più grande che l'auto offre entro quel limite, scartando le misure di
+  un'altra forma, e tiene il bitrate sotto un tetto, più basso in wireless, dove Standard manda anche 30 fotogrammi
+  al secondo.
+- **Dimensione sullo schermo dell'auto** va dal 70% al 150% (era 90–120%): per gli schermi dove tutto sembrava
+  troppo piccolo o troppo grande. Vale per testi, pulsanti, mappa e app del telefono.
+- Le autoradio che mostrano ogni pixel più largo che alto (alcune aftermarket) ora ricevono un'immagine con le
+  proporzioni giuste: niente più cerchi e testi allungati, e i tocchi arrivano dove devono.
+- Aggiornamenti: il file scaricato deve corrispondere anche alla dimensione e al checksum SHA-256 che GitHub indica,
+  altrimenti viene riscaricato.
+- L'orologio nella barra in alto (e i widget orologio e calendario) non si ferma più ogni tanto: non aspetta più solo
+  il segnale del minuto del telefono, che alcuni telefoni trattengono.
+
 ## 0.4.18 (2026-12-16)
 
 ### English

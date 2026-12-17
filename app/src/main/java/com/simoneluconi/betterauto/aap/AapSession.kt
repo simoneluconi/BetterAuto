@@ -278,6 +278,7 @@ class AapSession(
             VideoChannel(
                 this, service.id, service.mediaSinkService.videoConfigsList, projection,
                 endSession = if (phoneId != null) ::close else null,
+                wireless = transport.overNetwork,
             )
         }
         // Music, and navigation prompts on their own stream so the car lowers the rest under them

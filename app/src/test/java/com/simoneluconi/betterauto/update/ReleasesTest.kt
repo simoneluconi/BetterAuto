@@ -21,6 +21,19 @@ class ReleasesTest {
     }
 
     @Test
+    fun theApkSha256IsTakenFromGitHubsDigest() {
+        val hex = "AB".repeat(32)
+        val json = """[{"tag_name":"v0.5.0","assets":[{"name":"BetterAuto-0.5.0.apk","size":9,"digest":"sha256:$hex",""" +
+            """"browser_download_url":"https://github.com/o/r/releases/download/v0.5.0/BetterAuto-0.5.0.apk"}]}]"""
+        assertEquals("ab".repeat(32), Releases.newest(json, "0.4.18")!!.apkSha256)
+        // None listed (older uploads), or a kind we don't read: no checksum, the signing key still decides
+        assertNull(Releases.newest("[${release("v0.5.0")}]", "0.4.18")!!.apkSha256)
+        assertNull(Releases.sha256Of("sha512:$hex"))
+        assertNull(Releases.sha256Of("sha256:abc"))
+        assertNull(Releases.sha256Of(""))
+    }
+
+    @Test
     fun nothingNewerMeansNull() {
         assertNull(Releases.newest("[${release("v0.4.17")},${release("v0.4.16")}]", "0.4.17"))
         assertNull(Releases.newest("[]", "0.4.17"))

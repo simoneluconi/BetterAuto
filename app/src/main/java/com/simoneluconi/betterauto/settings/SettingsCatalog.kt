@@ -12,6 +12,7 @@ import com.simoneluconi.betterauto.projection.PhoneAppChoices
 import com.simoneluconi.betterauto.projection.PhoneAppDisplay
 import com.simoneluconi.betterauto.projection.Projection
 import com.simoneluconi.betterauto.projection.TouchMemory
+import com.simoneluconi.betterauto.video.VideoQuality
 import android.os.Build
 import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalTime
@@ -389,12 +390,25 @@ object SettingsCatalog {
         ChoiceSetting(
             "ui_size", display, R.string.settings_ui_size, R.string.settings_ui_size_desc,
             listOf(
-                SettingOption(UiSize.SMALLER, R.string.option_size_smaller),
+                SettingOption(UiSize.P70, R.string.option_size_70),
+                SettingOption(UiSize.P80, R.string.option_size_80),
+                SettingOption(UiSize.SMALLER, R.string.option_size_90),
                 SettingOption(UiSize.AUTO, R.string.option_auto),
-                SettingOption(UiSize.LARGER, R.string.option_size_larger),
-                SettingOption(UiSize.LARGEST, R.string.option_size_largest),
+                SettingOption(UiSize.LARGER, R.string.option_size_110),
+                SettingOption(UiSize.LARGEST, R.string.option_size_120),
+                SettingOption(UiSize.P135, R.string.option_size_135),
+                SettingOption(UiSize.P150, R.string.option_size_150),
             ),
             { it.uiSize }, LauncherSettings::setUiSize,
+        ),
+        ChoiceSetting(
+            "video_quality", display, R.string.settings_video_quality, R.string.settings_video_quality_desc,
+            listOf(
+                SettingOption(VideoQuality.LIGHT, R.string.option_video_light),
+                SettingOption(VideoQuality.STANDARD, R.string.option_video_standard),
+                SettingOption(VideoQuality.HIGH, R.string.option_video_high),
+            ),
+            { it.videoQuality }, LauncherSettings::setVideoQuality, more = true,
         ),
         RailLayoutSetting("rail_layout", display, R.string.settings_rail_layout, R.string.settings_rail_layout_desc, R.string.settings_shown_summary),
         ChoiceSetting(

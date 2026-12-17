@@ -16,6 +16,9 @@ import java.net.Socket
 class TcpTransport(private val socket: Socket, private val onClose: () -> Unit = {}) : Transport {
     override val kind = "TCP"
 
+    // The Desktop Head Unit comes through adb's forward to this phone's own address: a cable, really
+    override val overNetwork = socket.inetAddress?.isLoopbackAddress != true
+
     // Frames arrive as header, then body: buffered, each costs one read from the socket, not two or three
     private val input = socket.getInputStream().buffered(64 * 1024)
     private val output = socket.getOutputStream()

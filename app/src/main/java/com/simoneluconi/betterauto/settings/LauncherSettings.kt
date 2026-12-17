@@ -7,6 +7,7 @@ import com.simoneluconi.betterauto.EventLog
 import com.simoneluconi.betterauto.car.TemperatureUnit
 import com.simoneluconi.betterauto.car.UnitSystem
 import com.simoneluconi.betterauto.projection.PhoneAppChoices
+import com.simoneluconi.betterauto.video.VideoQuality
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -83,8 +84,13 @@ data class RoutePreferences(
     ).joinToString(", ")
 }
 
-/** How big the car screen is drawn: [scale] times the density the car states (Auto: as it states). */
-enum class UiSize(val scale: Double) { SMALLER(0.9), AUTO(1.0), LARGER(1.1), LARGEST(1.2) }
+/**
+ * How big the car screen is drawn: [scale] times the size made for its screen (Auto). Saved by name: the first four
+ * steps keep theirs, though LARGEST is no longer the largest.
+ */
+enum class UiSize(val scale: Double) {
+    P70(0.7), P80(0.8), SMALLER(0.9), AUTO(1.0), LARGER(1.1), LARGEST(1.2), P135(1.35), P150(1.5)
+}
 
 /** When a phone app opens on the car's whole screen: only once chosen in its panel, as last chosen there, or always. */
 enum class AppFullscreenMode { WHEN_CHOSEN, PER_APP, ALWAYS }
@@ -113,6 +119,10 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
 
     private val _uiSize = MutableStateFlow(enumOf(KEY_UI_SIZE, UiSize.AUTO))
     val uiSize: StateFlow<UiSize> = _uiSize
+
+    private val _videoQuality = MutableStateFlow(enumOf(KEY_VIDEO_QUALITY, VideoQuality.STANDARD))
+    /** How much picture goes to the car: read when a connection chooses its video, so a change waits for the next. */
+    val videoQuality: StateFlow<VideoQuality> = _videoQuality
 
     init {
         // The fixed layouts (one, two or three widgets) before the free arrangement: started over, not carried on
@@ -492,6 +502,8 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
 
     fun setUiSize(value: UiSize) = saveEnum(KEY_UI_SIZE, value, _uiSize)
 
+    fun setVideoQuality(value: VideoQuality) = saveEnum(KEY_VIDEO_QUALITY, value, _videoQuality)
+
     /** The home for [shape] becomes [value]; the other kind of screen follows while never arranged itself. */
     fun setHome(shape: ScreenShape, value: HomeArrangement) {
         _homes.getValue(shape).value = value
@@ -734,6 +746,7 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
         private const val KEY_BAR = "bar_position"
         private const val KEY_DRIVER_SIDE = "driver_side"
         private const val KEY_UI_SIZE = "ui_size"
+        private const val KEY_VIDEO_QUALITY = "video_quality"
         private const val KEY_HOME_SHAPE = "home_shape"
         private const val KEY_HOME_PER_CAR = "home_per_car"
         private const val KEY_HOME_CAR = "home_car"

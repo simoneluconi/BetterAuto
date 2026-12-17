@@ -23,6 +23,9 @@ import com.simoneluconi.betterauto.car.VideoStats
 import com.simoneluconi.betterauto.projection.Projection
 import com.simoneluconi.betterauto.settings.LauncherSettings
 import com.simoneluconi.betterauto.video.VideoEncoder
+import com.simoneluconi.betterauto.video.VideoOffer
+import com.simoneluconi.betterauto.video.VideoPlan
+import com.simoneluconi.betterauto.video.VideoPlanner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.drop
@@ -30,6 +33,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -50,11 +54,15 @@ class VideoChannel(
      * screen gives no picture. Null over a cable, where the screen is rebuilt again later instead.
      */
     private val endSession: (() -> Unit)? = null,
+    /** Over WiFi (a dongle or a wireless head unit): a slower link, which gets a lower frame and bit rate. */
+    private val wireless: Boolean = false,
 ) : ServiceChannel(session, channelId) {
     override val name = "video"
 
     private var config: VideoConfiguration? = null
     private var configIndex = 0
+    /** The frame rate and bitrate chosen with the configuration. */
+    private var plan: VideoPlan? = null
     /** A stream is started (START sent, no STOP since). */
     private var started = false
     /** Each START opens a new stream session. */
@@ -131,19 +139,28 @@ class VideoChannel(
 
     private fun onConfig(response: Config) {
         val accepted = response.configurationIndicesList
+        val offers = configs.mapIndexed { i, cfg -> cfg.offer(i) }
+        val quality = settings.videoQuality.value
         // Debug: a forced configuration, when the car accepts it (or lists none, meaning any)
         val forced = forcedConfig?.takeIf { it in configs.indices && (accepted.isEmpty() || it in accepted) }
-        val index = forced ?: accepted.firstOrNull() ?: 0
+        val chosenPlan = if (forced != null) VideoPlanner.planFor(offers[forced], quality, wireless)
+        else VideoPlanner.plan(offers, accepted, quality, wireless)
+        val index = chosenPlan?.index ?: accepted.firstOrNull() ?: 0
         EventLog.log("Video: the car accepts configurations ${accepted.ifEmpty { configs.indices.toList() }.joinToString()}${if (forced != null) ", using $forced (forced)" else ""}")
         val chosen = configs.getOrNull(index)
-        if (response.status != Config.Status.STATUS_READY || chosen == null) {
+        if (response.status != Config.Status.STATUS_READY || chosen == null || chosenPlan == null) {
             EventLog.log("Video: configuration rejected (${response.status}, index $index)")
             return
         }
         config = chosen
         configIndex = index
+        plan = chosenPlan
         window = Semaphore(response.maxUnacked.coerceAtLeast(1))
-        EventLog.log("Video ready: ${chosen.describe()}, max_unacked=${response.maxUnacked}")
+        EventLog.log(
+            "Video ready: configuration $index, ${chosen.describe()}, max_unacked=${response.maxUnacked}; " +
+                "quality ${quality.name.lowercase()}${if (wireless) " over WiFi" else ""}: " +
+                "${chosenPlan.fps} fps, ${chosenPlan.bitrate / 1000} kbps"
+        )
         askFocusIfNotGiven()
         maybeStartStreaming()
     }
@@ -195,14 +212,14 @@ class VideoChannel(
     @Synchronized
     private fun maybeStartStreaming() {
         val cfg = config ?: return
+        val rates = plan ?: return
         if (closed || !focused || encoder != null) return
         // The stream starts once the car has given the screen: a START while it still shows its own
         // (NATIVE) made an Audi MMI (Harman) put up "observe the warnings on your phone", depending on timing
         startStream()
 
         val (width, height) = cfg.size()
-        val fps = cfg.fps()
-        val newEncoder = VideoEncoder(width, height, fps, bitrate = width * height * fps / 8)
+        val newEncoder = VideoEncoder(width, height, rates.fps, rates.bitrate)
         encoder = newEncoder
         statsStart = System.nanoTime()
         CarState.video.value = VideoStats(
@@ -378,6 +395,10 @@ class VideoChannel(
         @Volatile
         var forcedConfig: Int? = null
 
+        /** Debug: the shape of the car's pixels (width over height) from the next picture on, null for the car's own. */
+        @Volatile
+        var forcedPixelAspect: Float? = null
+
         /** The video channel streaming to the car now, if any (used by debug tools). */
         @Volatile
         var active: VideoChannel? = null
@@ -409,8 +430,13 @@ fun VideoConfiguration.size(): Pair<Int, Int> = when (codecResolution) {
     else -> 800 to 480
 }
 
-/** The part of the frame the head unit shows: per-side margins (newer units) or centered width/height margins. */
-fun VideoConfiguration.viewport(): Viewport {
+/**
+ * The part of the frame the head unit shows: per-side margins (newer units) or centered width/height margins; with
+ * the shape of its pixels.
+ */
+fun VideoConfiguration.viewport(): Viewport = visiblePart().copy(pixelAspect = pixelAspect())
+
+private fun VideoConfiguration.visiblePart(): Viewport {
     val (w, h) = size()
     val ui = if (hasUiConfig()) uiConfig else null
     val area = if (ui != null && ui.hasMargins()) {
@@ -427,11 +453,31 @@ fun VideoConfiguration.viewport(): Viewport {
 
 fun VideoConfiguration.fps(): Int = if (frameRate == VideoFrameRateType.VIDEO_FPS_60) 60 else 30
 
+/** This configuration as the video choice sees it ([VideoPlanner]), [index] being its place in the car's list. */
+fun VideoConfiguration.offer(index: Int): VideoOffer {
+    val (w, h) = size()
+    val visible = viewport()
+    return VideoOffer(index, w, h, fps(), visible.width, visible.height)
+}
+
+/**
+ * Width over height of one of the car's pixels as its screen shows them, 1 for square ones: some head units
+ * show a frame on a screen of another shape, so every pixel comes out wider (or narrower). A debug value wins.
+ */
+fun VideoConfiguration.pixelAspect(): Float {
+    VideoChannel.forcedPixelAspect?.let { return it }
+    if (!hasPixelAspectRatioE4() || pixelAspectRatioE4 == 0) return 1f
+    val aspect = pixelAspectRatioE4 / 10_000f
+    // Anything far off is a wrong value rather than a screen: ignored
+    return if (aspect in 0.5f..2f && abs(aspect - 1f) >= 0.02f) aspect else 1f
+}
+
 fun VideoConfiguration.describe(): String {
     val (w, h) = size()
     val fps = fps()
     val ui = if (hasUiConfig()) ", ui margins ${uiConfig.margins.describe()} insets ${uiConfig.contentInsets.describe()}" else ""
-    return "${w}x$h $fps fps, density $density, margins ${widthMargin}x$heightMargin$ui"
+    val pixels = if (hasPixelAspectRatioE4()) ", pixel aspect ${pixelAspectRatioE4 / 10_000f}" else ""
+    return "${w}x$h $fps fps, density $density, margins ${widthMargin}x$heightMargin$ui$pixels"
 }
 
 private fun aap_protobuf.service.media.shared.message.InsetsOuterClass.Insets.describe() = "$left/$top/$right/$bottom"

@@ -37,7 +37,6 @@ $releaseKey = $k.Groups[1].Value
 $m = [regex]::Match((Read-Text (Join-Path $root 'app\build.gradle.kts')), '(?m)^val appVersion = "(\d+)\.(\d+)\.(\d+)"')
 if (-not $m.Success) { Fail 'No val appVersion = "x.y.z" in app/build.gradle.kts' }
 $version = "$($m.Groups[1].Value).$($m.Groups[2].Value).$($m.Groups[3].Value)"
-$prerelease = $m.Groups[1].Value -eq '0'
 $tag = "v$version"
 $out = Join-Path $root "build\release\$version"
 $apk = Join-Path $out "BetterAuto-$version.apk"
@@ -105,8 +104,8 @@ if ($DryRun) {
 }
 
 Step "Publishing $tag on GitHub"
-$ghArguments = @('release', 'create', $tag, $apk, '--target', $commit, '--title', "BetterAuto $version", '--notes-file', (Join-Path $out 'github-notes.md'))
-if ($prerelease) { $ghArguments += '--prerelease' }
+# A normal release, also for 0.x: it becomes "Latest", so the README's link to the latest release finds it
+$ghArguments = @('release', 'create', $tag, $apk, '--target', $commit, '--title', "BetterAuto $version", '--notes-file', (Join-Path $out 'github-notes.md'), '--latest')
 Push-Location $root
 & gh @ghArguments
 $ghExit = $LASTEXITCODE

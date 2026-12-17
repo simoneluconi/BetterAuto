@@ -61,8 +61,9 @@ scripts\release.cmd              :: the same, then the tag and the GitHub releas
 ```
 
 The script builds `assembleRelease -Pbetterauto.certs=dev`, checks that the APK is signed with the release
-key (its fingerprint is in the script) and carries only our development certificate files, byte for byte,
-and publishes it with `docs/release-intro.md` and the English notes. `0.x` versions go out as pre-releases.
+key (its fingerprint is in `app/build.gradle.kts`, `releaseKeySha256`) and carries only our development
+certificate files, byte for byte, and publishes it with `docs/release-intro.md` and the English notes, as a
+normal release marked "Latest" (also for `0.x`), so `releases/latest` in the README always finds it.
 Everything it makes is in `build\release\<version>` (`-NoBuild` publishes what a dry run left there).
 
 The release key is not in the repository: `%USERPROFILE%\.gradle\gradle.properties` holds
@@ -209,6 +210,13 @@ picks one, `-Serial <id>` picks the phone.
   To find what a car objects to: `--es skipChannels "phone status,media status"` leaves those channels
   (their log names) closed from the next session on (`""` opens them all again), `--ei videoConfig 1`
   uses another of the car's video configurations (`-1` back to the car's choice).
+  The video otherwise follows "Video quality" (`video/VideoPlanner`: of the car's configurations of one shape, the
+  biggest within the quality's short side; frame rate and a bitrate with ceilings by size, lower over a network;
+  "Video ready: configuration N, … quality …: fps, kbps" in the log; `--es videoQuality light|standard|high`).
+  Head units whose pixels are not square (`pixel_aspect_ratio_e4`) get the launcher laid out wider and squeezed
+  back (`ProjectedLauncher`); `--es pixelAspect 1.4` pretends one, and the Desktop Head Unit takes
+  `pixelaspectratio = 1.4` in its `[general]` section (a layer for `scripts\dhu.cmd -Add`), stretching its window.
+  Its console `tap x y` is then in the stretched window's pixels.
   `--es exlapDump doorState` logs the raw Exlap values the car sent last for objects whose name contains
   the text (e.g. to see whether a car really fills an object, or what it sends for hazards).
   Other extras: `--es section music`, `--ez musicPanel true`, `--es theme night`,
@@ -397,7 +405,8 @@ shows any of them without a car. A refused certificate's notification opens the 
 A release build updates itself from GitHub releases (`update/AppUpdater`): every 12 hours on an unmetered
 network (a `JobScheduler` job) it reads the repository's list of releases, takes the newest above its own version
 that has an APK (pre-releases count, drafts don't), downloads it into `noBackupFilesDir/update` and checks it:
-our package, a higher version code, signed with the installed app's key alone. It installs when no car is
+the size and SHA-256 GitHub lists for the file (its `digest`; where none is listed the signing key decides alone;
+a file that doesn't match is thrown away and fetched again at the next check), our package, a higher version code, signed with the installed app's key alone. It installs when no car is
 connected or connecting (no session, `AapService` not running, no wireless join under way) and the phone app is not
 on screen: a session's end waits 3 minutes (a wireless car may come back), the app leaving the screen 10 minutes
 (put off again when it comes back). With Shizuku the shell service runs `pm install --user <ours> --pkg <ours>`
