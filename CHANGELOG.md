@@ -6,6 +6,18 @@ version and date.
 
 ## Unreleased
 
+### English
+
+- Navigation: the arrival time now starts from your own usual pace (the middle of your last guided trips that reached
+  their destination, seen by the car's GPS) instead of the routing server's slow estimate, and goes over to the trip's
+  own pace as you drive. With fewer than two such trips nothing changes.
+
+### Italiano
+
+- Navigazione: l'orario di arrivo parte dal tuo ritmo abituale (la mediana degli ultimi viaggi guidati arrivati a
+  destinazione, visti dal GPS dell'auto) invece della stima lenta del server di percorsi, e passa al ritmo del viaggio
+  man mano che guidi. Con meno di due viaggi di questo tipo non cambia nulla.
+
 ## 0.4.16 (2026-12-16)
 
 ### English

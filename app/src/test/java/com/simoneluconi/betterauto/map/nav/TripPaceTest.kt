@@ -63,6 +63,25 @@ class TripPaceTest {
     }
 
     @Test
+    fun theUsualPaceStartsTheTripAndTheTripsOwnTakesOver() {
+        val pace = TripPace()
+        pace.reset(usualRatio = 0.7)
+        pace.newRoute(0)
+        // Before a metre is driven: the arrival time already at the usual pace
+        assertEquals(0.7, pace.ratio, 1e-9)
+        assertEquals(1_100.0 * 0.7, pace.remainingS(route, 0.0), 1e-6)
+        // 3 km at x0.6 of Valhalla's time: between the two, nearer the trip's own as more is driven
+        val clock = pace.drive(0.0, 3_000.0, (route.secondsTo(3_000.0) * 0.6).toInt(), 0)
+        assertEquals(true, pace.ratio < 0.7 && pace.ratio > 0.6)
+        // The whole route: the usual pace still weighs a quarter of an hour of Valhalla's time against its 18 minutes
+        pace.drive(3_000.0, 11_000.0, ((route.secondsTo(11_000.0) - route.secondsTo(3_000.0)) * 0.6).toInt(), clock)
+        assertEquals(0.645, pace.ratio, 0.02)
+        // An absurd usual pace is held within the bounds
+        pace.reset(usualRatio = 3.0)
+        assertEquals(TripPace.MAX_RATIO, pace.ratio, 1e-9)
+    }
+
+    @Test
     fun aTripsPaceIsKeptWithHowMuchTheCarsGpsSaw() {
         val pace = TripPace()
         // A real clock: 0 would read as "no time yet" and leave the first second out
