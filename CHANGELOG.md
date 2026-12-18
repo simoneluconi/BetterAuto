@@ -8,6 +8,9 @@ version and date.
 
 ### English
 
+- Navigation: the arrival time now starts from your own usual pace (the middle of your last guided trips that reached
+  their destination, seen by the car's GPS) instead of the routing server's slow estimate, and goes over to the trip's
+  own pace as you drive. With fewer than three such trips nothing changes.
 - **Video quality** (Settings › Display › More options): Light (up to 720p, 30 frames a second, for a phone that
   gets hot or a slow wireless link), Standard (up to 1080p, the default) or High (the most the car takes). BetterAuto
   now picks the biggest picture the car offers within it, leaving out sizes of another shape, and keeps the bitrate
@@ -23,6 +26,9 @@ version and date.
 
 ### Italiano
 
+- Navigazione: l'orario di arrivo parte dal tuo ritmo abituale (la mediana degli ultimi viaggi guidati arrivati a
+  destinazione, visti dal GPS dell'auto) invece della stima lenta del server di percorsi, e passa al ritmo del viaggio
+  man mano che guidi. Con meno di tre viaggi di questo tipo non cambia nulla.
 - **Qualità video** (Impostazioni › Aspetto › Altre opzioni): Leggera (fino a 720p, 30 fotogrammi al secondo, per un
   telefono che scalda o un wireless lento), Standard (fino a 1080p, la predefinita) o Alta (il massimo che l'auto
   accetta). BetterAuto ora sceglie l'immagine più grande che l'auto offre entro quel limite, scartando le misure di

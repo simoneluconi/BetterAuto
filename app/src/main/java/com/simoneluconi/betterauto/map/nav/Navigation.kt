@@ -1,9 +1,7 @@
 package com.simoneluconi.betterauto.map.nav
 
 import android.content.Context
-import android.media.AudioAttributes
 import android.os.SystemClock
-import android.speech.tts.TextToSpeech
 import com.simoneluconi.betterauto.EventLog
 import com.simoneluconi.betterauto.R
 import com.simoneluconi.betterauto.map.MapFix
@@ -11,13 +9,10 @@ import com.simoneluconi.betterauto.map.MapLocation
 import com.simoneluconi.betterauto.map.MapSource
 import com.simoneluconi.betterauto.car.VehicleData
 import com.simoneluconi.betterauto.car.VehicleField
-import com.simoneluconi.betterauto.map.bearingDeg
 import com.simoneluconi.betterauto.map.distanceM
-import com.simoneluconi.betterauto.map.turnDeg
 import com.simoneluconi.betterauto.settings.AppLocales
 import com.simoneluconi.betterauto.settings.GuidanceVoice
 import com.simoneluconi.betterauto.settings.LauncherSettings
-import com.simoneluconi.betterauto.settings.RoutePreferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,27 +31,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import okhttp3.Call
-import okhttp3.Callback
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.Response
-import org.json.JSONArray
-import org.json.JSONObject
-import java.io.IOException
-import java.util.concurrent.TimeUnit
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
-import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sqrt
 
 /** Where the guidance stands: the route, the next maneuver and how far it is, what is left, the next stop. */
 data class NavState(
@@ -130,7 +108,6 @@ object Navigation {
     private var releaseLocation: (() -> Unit)? = null
     private var voice: NavVoice? = null
     private var appContext: Context? = null
-    private val client = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build()
 
     // Following the route
     private var lastIndex = 0
@@ -221,7 +198,9 @@ object Navigation {
         onRouteSince = 0L
         spokenSoon = null
         spokenNow = null
-        pace.reset()
+        val usual = PaceHistory.usualRatio(PaceHistory.all(context))
+        pace.reset(usual)
+        if (usual != null) EventLog.log("Navigation: the arrival time starts from the usual pace, x%.2f".format(java.util.Locale.ROOT, usual))
         arrivedThisTrip = false
         _planning.value = RoutePlanning.CALCULATING
         EventLog.log(if (resumed) "Navigation: trip resumed" else "Navigation: started")
@@ -427,14 +406,14 @@ object Navigation {
         val routes = try {
             val language = AppLocales.voice(context).toLanguageTag()
             val text = try {
-                requestRoute(server, from, places, language, preferences, alternates)
+                RouteRequester.request(server, from, places, language, preferences, alternates)
             } catch (e: RouteRefused) {
                 // Kept off where possible, never "no route" because of them: the two exclusions are dropped (the rest
                 // are only preferences, Valhalla never refuses for them)
                 if (!preferences.avoidUnpaved && !preferences.avoidCashTolls) throw e
                 val softer = preferences.copy(avoidUnpaved = false, avoidCashTolls = false)
                 EventLog.log("Navigation: no route with ${preferences.describe()} (${e.message}), asked again without the exclusions")
-                requestRoute(server, from, places, language, softer, alternates)
+                RouteRequester.request(server, from, places, language, softer, alternates)
             }
             val raw = withContext(Dispatchers.Default) { NavRoute.allFromValhalla(text) }.filter { it.size >= 2 }
             if (raw.isEmpty()) throw RouteRefused("an empty route")
@@ -479,58 +458,6 @@ object Navigation {
         )
         // After what was being said (a stop reached), not over it
         if (speakFirst) first?.let { say(it.spokenNow, alert = false, queue = true) }
-    }
-
-    /** The server answered that there is no such route (a 4xx): asking again the same won't help. */
-    private class RouteRefused(message: String) : IOException(message)
-
-    private suspend fun requestRoute(
-        server: String?, from: MapFix, places: List<Destination>, language: String, preferences: RoutePreferences, alternates: Int,
-    ): String {
-        val start = JSONObject().put("lat", from.latitude).put("lon", from.longitude)
-        // Leave the way the car points, not behind it
-        from.bearing?.let { start.put("heading", it.toInt()).put("heading_tolerance", 45) }
-        val locations = JSONArray().put(start)
-        // Every stop a "break": a leg of its own, with an arrival
-        places.forEach { locations.put(JSONObject().put("lat", it.latitude).put("lon", it.longitude).put("type", "break")) }
-        val body = JSONObject()
-            .put("locations", locations)
-            .put("costing", "auto")
-            .put("directions_options", JSONObject().put("language", language).put("units", "kilometers"))
-            // Which lanes to take before a maneuver, where the map data says
-            .put("turn_lanes", true)
-        RouteServer.costingOptions(preferences)?.let { body.put("costing_options", JSONObject().put("auto", it)) }
-        // Other ways only from one place to another: Valhalla has none through stops
-        if (alternates > 0 && places.size == 1) body.put("alternates", alternates)
-        val text = body.toString()
-        val request = Request.Builder().url(RouteServer.routeUrl(server))
-            .header("User-Agent", "BetterAuto (https://github.com/simoneluconi/BetterAuto)")
-            .post(text.toRequestBody("application/json".toMediaType()))
-            .build()
-        return client.newCall(request).await()
-    }
-
-    /** The answer's text; the request is dropped as soon as nobody waits for it (the trip changed meanwhile). */
-    private suspend fun Call.await(): String = suspendCancellableCoroutine { continuation ->
-        continuation.invokeOnCancellation { cancel() }
-        enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) = continuation.resumeWithException(e)
-
-            override fun onResponse(call: Call, response: Response) {
-                val text = runCatching {
-                    response.use { r ->
-                        val body = r.body?.string().orEmpty()
-                        when {
-                            r.isSuccessful -> body
-                            // Too many requests is the server's state, not the route's
-                            r.code in 400..499 && r.code != 429 -> throw RouteRefused("HTTP ${r.code}")
-                            else -> throw IOException("HTTP ${r.code}")
-                        }
-                    }
-                }
-                text.fold({ continuation.resume(it) }, { continuation.resumeWithException(it) })
-            }
-        })
     }
 
     /** The arrivals at the stops named and said as stops (the server calls each one a destination). */
@@ -778,185 +705,4 @@ object Navigation {
 
     /** The car drawn this much ahead along the route at most stays there rather than going back (a lead while braking). */
     private const val HOLD_BACK_M = 30.0
-}
-
-/**
- * Where the car is along a route: the point it has passed, how far along, and how far off the line. [againstM]: how
- * far the nearest part of the route going the other way from the car is (with a bearing given), else infinite.
- */
-internal class RouteProgress(
-    val index: Int,
-    val alongM: Double,
-    val offRouteM: Double,
-    val cumulative: DoubleArray,
-    val againstM: Double = Double.MAX_VALUE,
-) {
-    /** The point on the route's line where the car is, and the line's direction there (latitude, longitude, bearing). */
-    fun pointOn(route: NavRoute): Triple<Double, Double, Float> {
-        val i = index.coerceIn(0, route.size - 2)
-        val length = cumulative[i + 1] - cumulative[i]
-        val t = if (length <= 0) 0.0 else ((alongM - cumulative[i]) / length).coerceIn(0.0, 1.0)
-        val lat = route.lat(i) + (route.lat(i + 1) - route.lat(i)) * t
-        val lon = route.lon(i) + (route.lon(i + 1) - route.lon(i)) * t
-        return Triple(lat, lon, bearingDeg(route.lat(i), route.lon(i), route.lat(i + 1), route.lon(i + 1)))
-    }
-
-    companion object {
-        /**
-         * Looks a little behind [fromIndex] and ahead of it, at most [maxAheadM] past [fromAlongM] (where the car
-         * was last seen along the route): the car moves on along the route, not backwards, and not farther than it
-         * can have driven. With the car's [bearing], a part of the route going the other way (the way back on the
-         * other carriageway) is not taken.
-         */
-        fun locate(
-            route: NavRoute,
-            latitude: Double,
-            longitude: Double,
-            fromIndex: Int,
-            maxAheadM: Double = Double.MAX_VALUE,
-            bearing: Float? = null,
-            fromAlongM: Double? = null,
-        ): RouteProgress {
-            val cumulative = cumulative(route)
-            val cosLat = cos(Math.toRadians(latitude))
-            var best = Double.MAX_VALUE
-            var bestIndex = fromIndex
-            var bestAlong = cumulative.getOrElse(fromIndex) { 0.0 }
-            var against = Double.MAX_VALUE
-            val startI = (fromIndex - 2).coerceAtLeast(0)
-            // From the car, not from the start of its segment: along a straight road a segment is long, and counted
-            // from its start the car drove out of reach of the next one ("off the route" on a straight road)
-            val limit = (fromAlongM ?: cumulative.getOrElse(fromIndex) { 0.0 }) + maxAheadM
-            for (i in startI until route.size - 1) {
-                if (cumulative[i] > limit) break
-                val ax = Math.toRadians(route.lon(i) - longitude) * cosLat * R
-                val ay = Math.toRadians(route.lat(i) - latitude) * R
-                val dx = Math.toRadians(route.lon(i + 1) - route.lon(i)) * cosLat * R
-                val dy = Math.toRadians(route.lat(i + 1) - route.lat(i)) * R
-                val len2 = dx * dx + dy * dy
-                val t = if (len2 == 0.0) 0.0 else ((-ax) * dx + (-ay) * dy).div(len2).coerceIn(0.0, 1.0)
-                val px = ax + t * dx
-                val py = ay + t * dy
-                val d = sqrt(px * px + py * py)
-                if (bearing != null && len2 > MIN_HEADING_LEN_M * MIN_HEADING_LEN_M) {
-                    val segment = bearingDeg(route.lat(i), route.lon(i), route.lat(i + 1), route.lon(i + 1))
-                    if (abs(turnDeg(bearing, segment)) > OPPOSITE_DEG) {
-                        against = min(against, d)
-                        continue
-                    }
-                }
-                if (d < best) {
-                    best = d
-                    bestIndex = i
-                    bestAlong = cumulative[i] + t * sqrt(len2)
-                }
-                // Far ahead along the route already: the car is not there yet
-                if (cumulative[i] - cumulative[startI] > LOOK_AHEAD_M && best < 30) break
-            }
-            return RouteProgress(bestIndex, bestAlong, best, cumulative, against)
-        }
-
-        /** How far along the route the car can have gone in [seconds] at [speedMs] (generous: fixes are late, speeds wrong). */
-        fun aheadAllowance(speedMs: Double, seconds: Double): Double = max(speedMs, MIN_ALLOWANCE_MS) * seconds * 2 + AHEAD_MARGIN_M
-
-        private fun cumulative(route: NavRoute): DoubleArray = route.cumulative
-
-        private const val R = 6_371_000.0
-        private const val LOOK_AHEAD_M = 2_000.0
-        private const val MIN_ALLOWANCE_MS = 15.0
-        private const val AHEAD_MARGIN_M = 150.0
-
-        /** Further from the car's way than this, a part of the route goes the other way. */
-        private const val OPPOSITE_DEG = 120.0
-
-        /** Shorter segments have no direction to speak of. */
-        private const val MIN_HEADING_LEN_M = 10.0
-    }
-}
-
-/**
- * The instructions, spoken as a navigation app speaks them (usage navigation guidance), in the voice language.
- * Safe from any thread: the engine reports ready on its own thread.
- */
-internal class NavVoice(private val context: Context) {
-    private val lock = Any()
-    private var ready = false
-    private var closed = false
-    private val pending = ArrayList<String>()
-    private val tts: TextToSpeech = TextToSpeech(context) { status ->
-        if (status != TextToSpeech.SUCCESS) {
-            EventLog.log("Navigation: no text-to-speech ($status)")
-            return@TextToSpeech
-        }
-        synchronized(lock) {
-            if (closed) return@TextToSpeech
-            ready = true
-            configure()
-            pending.forEach { speakNow(it, queue = true) }
-            pending.clear()
-        }
-    }
-
-    private fun configure() {
-        tts.language = AppLocales.voice(context)
-        tts.setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                .build(),
-        )
-    }
-
-    /** Says [text], over what was being said unless [queue]. */
-    fun say(text: String, queue: Boolean = false) {
-        synchronized(lock) {
-            if (closed) return
-            if (ready) return speakNow(text, queue)
-            if (!queue) pending.clear()
-            pending.add(text)
-        }
-    }
-
-    private fun speakNow(text: String, queue: Boolean) {
-        EventLog.log("Navigation: speaking")
-        tts.speak(text, if (queue) TextToSpeech.QUEUE_ADD else TextToSpeech.QUEUE_FLUSH, null, "nav")
-    }
-
-    fun silence() {
-        synchronized(lock) {
-            pending.clear()
-            if (ready && !closed) tts.stop()
-        }
-    }
-
-    fun shutdown() {
-        synchronized(lock) {
-            closed = true
-            pending.clear()
-        }
-        tts.shutdown()
-    }
-
-    companion object {
-        /**
-         * "In 300 metres, [maneuver]" in the voice language (which may not be the app's), the distance rounded as a
-         * driver hears it: 50 m steps near, 100 m farther, tenths of a km beyond.
-         */
-        fun aheadPhrase(context: Context, metres: Double, maneuver: String): String {
-            val locale = AppLocales.voice(context)
-            val res = AppLocales.voiceContext(context).resources
-            if (metres >= 950) {
-                val tenths = Math.round(metres / 100)
-                return if (tenths % 10 == 0L) {
-                    val km = (tenths / 10).toInt()
-                    res.getQuantityString(R.plurals.nav_spoken_in_km, km, km, maneuver)
-                } else {
-                    res.getString(R.string.nav_spoken_in_km_decimal, "%.1f".format(locale, tenths / 10.0), maneuver)
-                }
-            }
-            val step = if (metres < 300) 50 else 100
-            val m = (Math.round(metres / step) * step).coerceAtLeast(step.toLong()).toInt()
-            return res.getString(R.string.nav_spoken_in_metres, m, maneuver)
-        }
-    }
 }

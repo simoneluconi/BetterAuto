@@ -21,9 +21,9 @@ data class PaceRecord(
 }
 
 /**
- * The paces of the last [MAX_RECORDS] guided trips, kept on the phone. For now only gathered (and logged): once
- * enough real trips show the driver's pace is steady, a new trip's first arrival time can start from it instead of
- * Valhalla's own (slow for this driver: x0.59 to x0.70 on the road so far).
+ * The paces of the last [MAX_RECORDS] guided trips, kept on the phone. A new trip's arrival time starts from the
+ * driver's usual pace ([usualRatio]) instead of Valhalla's own (slow for this driver: x0.59 to x0.70 on the road so
+ * far, and no free routing source has the traffic Google Maps counts), and goes over to the trip's own as it is driven.
  */
 object PaceHistory {
     fun add(context: Context, record: PaceRecord) {
@@ -33,6 +33,19 @@ object PaceHistory {
     }
 
     fun all(context: Context): List<PaceRecord> = runCatching { decode(prefs(context).getString(KEY, null)) }.getOrDefault(emptyList())
+
+    /**
+     * The pace this driver usually keeps, as real time over Valhalla's: the middle one of the last [USUAL_TRIPS] trips
+     * that reached their destination, were long enough to tell and were mostly seen by the car's own GPS (a bench drive
+     * or an estimate says nothing); null with fewer than [USUAL_MIN_TRIPS] of them.
+     */
+    internal fun usualRatio(records: List<PaceRecord>): Double? {
+        val ratios = records.filter { it.arrived && it.km >= USUAL_MIN_KM && it.carGpsShare >= USUAL_MIN_CAR_GPS }
+            .takeLast(USUAL_TRIPS).map { it.ratio }.sorted()
+        if (ratios.size < USUAL_MIN_TRIPS) return null
+        val mid = ratios.size / 2
+        return if (ratios.size % 2 == 1) ratios[mid] else (ratios[mid - 1] + ratios[mid]) / 2
+    }
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("trip_pace", Context.MODE_PRIVATE)
 
@@ -56,4 +69,9 @@ object PaceHistory {
 
     private const val KEY = "history"
     private const val MAX_RECORDS = 40
+    private const val USUAL_TRIPS = 10
+    // Three: with two, one odd trip (a jam, a detour) would set the pace by itself
+    private const val USUAL_MIN_TRIPS = 3
+    private const val USUAL_MIN_KM = 5.0
+    private const val USUAL_MIN_CAR_GPS = 0.5
 }

@@ -20,8 +20,12 @@ internal class TripPace {
     private var lastAtMs = 0L
     private var lastAlongM = 0.0
 
-    /** A new trip: nothing known of the driver yet. */
-    fun reset() {
+    /** The pace this driver usually keeps ([PaceHistory.usualRatio]), the start of this trip's own; null: not known. */
+    private var usual: Double? = null
+
+    /** A new trip: nothing known of it yet, only [usualRatio] of the driver's earlier trips (null with none to tell). */
+    fun reset(usualRatio: Double? = null) {
+        usual = usualRatio?.coerceIn(MIN_RATIO, MAX_RATIO)
         realS = 0.0
         predictedS = 0.0
         drivenM = 0.0
@@ -52,9 +56,17 @@ internal class TripPace {
         lastAlongM = along
     }
 
-    /** Real time over Valhalla's, once enough is driven to tell (1 before), within [MIN_RATIO]..[MAX_RATIO]. */
+    /**
+     * Real time over Valhalla's, within [MIN_RATIO]..[MAX_RATIO]. Without a usual pace, 1 until enough is driven to
+     * tell. With one, it is where the trip starts and the trip's own pace takes over as it is driven: the usual pace
+     * weighs as much as [USUAL_WEIGHT_S] of Valhalla's time, so the first arrival time is not Valhalla's slow one.
+     */
     val ratio: Double
-        get() = if (drivenM < MIN_DRIVEN_M || predictedS <= 0) 1.0 else (realS / predictedS).coerceIn(MIN_RATIO, MAX_RATIO)
+        get() {
+            val start = usual
+            if (start != null) return ((realS + USUAL_WEIGHT_S * start) / (predictedS + USUAL_WEIGHT_S)).coerceIn(MIN_RATIO, MAX_RATIO)
+            return if (drivenM < MIN_DRIVEN_M || predictedS <= 0) 1.0 else (realS / predictedS).coerceIn(MIN_RATIO, MAX_RATIO)
+        }
 
     /** The rest of [route] from [alongM], in seconds, at this driver's pace. */
     fun remainingS(route: NavRoute, alongM: Double): Double =
@@ -82,5 +94,8 @@ internal class TripPace {
         const val MIN_DRIVEN_M = 2_000.0
         const val MIN_RATIO = 0.5
         const val MAX_RATIO = 1.5
+
+        /** The usual pace counts like this many seconds of Valhalla's time (a quarter of an hour) already driven. */
+        const val USUAL_WEIGHT_S = 900.0
     }
 }
