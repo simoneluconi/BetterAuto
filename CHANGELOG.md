@@ -6,6 +6,8 @@ version and date.
 
 ## Unreleased
 
+## 0.4.19 (2026-12-18)
+
 ### English
 
 - Navigation: the arrival time now starts from your own usual pace (the middle of your last guided trips that reached
