@@ -43,7 +43,7 @@ data class CalibrationStep(val target: Int, val again: Boolean = false, val done
  * The car screen: a private virtual display rendering into the encoder surface,
  * with the launcher shown on it as a Presentation. All UI work runs on the main thread.
  */
-class Projection(val context: Context) {
+class Projection(override val context: Context) : CarScreen {
     private val main = Handler(Looper.getMainLooper())
     private var virtualDisplay: VirtualDisplay? = null
     private var presentation: LauncherPresentation? = null
@@ -79,7 +79,12 @@ class Projection(val context: Context) {
     private val calibrationTimeout = Runnable { cancelCalibration("no tap for ${CALIBRATION_TIMEOUT_MS / 1000} s") }
     private val keyDownTimes = HashMap<Int, Long>()
 
-    fun start(surface: Surface, width: Int, height: Int, densityDpi: Int) = main.post {
+    /** The launcher takes the visible part from [CarState.viewport], which the main video channel sets. */
+    override fun start(surface: Surface, width: Int, height: Int, densityDpi: Int, viewport: Viewport) {
+        main.post { show(surface, width, height, densityDpi) }
+    }
+
+    private fun show(surface: Surface, width: Int, height: Int, densityDpi: Int) {
         active = this
         this.width = width
         this.height = height
@@ -116,7 +121,7 @@ class Projection(val context: Context) {
      * our display, and whether the launcher still draws (a launcher that draws while nothing comes out points at
      * the display or the encoder, one that stopped drawing at the phone). Any thread.
      */
-    fun describe(): String {
+    override fun describe(): String {
         val power = context.getSystemService(PowerManager::class.java)
         val keyguard = context.getSystemService(KeyguardManager::class.java)
         val display = virtualDisplay?.display
@@ -133,18 +138,24 @@ class Projection(val context: Context) {
     }
 
     /** Draws the screen again although nothing changed: a live pipeline then hands out a frame. */
-    fun redraw() = main.post {
-        presentation?.window?.decorView?.invalidate()
+    override fun redraw() {
+        main.post { presentation?.window?.decorView?.invalidate() }
     }
 
     /** False while the car shows its own screen: the launcher stops drawing; true brings it back up to date. */
-    fun setActive(active: Boolean) = main.post {
-        val target = presentation ?: return@post
-        target.setActive(active)
-        if (active) target.window?.decorView?.invalidate()
+    override fun setActive(active: Boolean) {
+        main.post {
+            val target = presentation ?: return@post
+            target.setActive(active)
+            if (active) target.window?.decorView?.invalidate()
+        }
     }
 
-    fun stop() = main.post {
+    override fun stop() {
+        main.post(::hide)
+    }
+
+    private fun hide() {
         cancelCalibration("the car screen closed")
         if (active === this) active = null
         if (presentation != null) {

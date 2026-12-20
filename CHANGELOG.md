@@ -6,6 +6,20 @@ version and date.
 
 ## Unreleased
 
+### English
+
+- **Instrument cluster screen** (Settings › Display › More options, off by default): cars whose head unit offers a
+  screen on the instrument cluster (most only after a modification) can now get BetterAuto's own picture there, at
+  the cluster's own size, beside the main screen. A first version: the next turn during a navigation, otherwise the
+  time.
+
+### Italiano
+
+- **Schermo nel quadro strumenti** (Impostazioni › Aspetto › Altre opzioni, spento di serie): le auto la cui unità
+  centrale offre uno schermo nel quadro strumenti (quasi sempre solo dopo una modifica) possono ora ricevere lì
+  un'immagine di BetterAuto, alla misura del quadro, accanto allo schermo principale. Una prima versione: la prossima
+  svolta durante una navigazione, altrimenti l'ora.
+
 ## 0.4.19 (2026-12-18)
 
 ### English

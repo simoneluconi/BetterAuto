@@ -20,8 +20,9 @@ import aap_protobuf.service.media.video.message.VideoFocusRequestNotificationOut
 import com.simoneluconi.betterauto.EventLog
 import com.simoneluconi.betterauto.car.CarState
 import com.simoneluconi.betterauto.car.VideoStats
-import com.simoneluconi.betterauto.projection.Projection
+import com.simoneluconi.betterauto.projection.CarScreen
 import com.simoneluconi.betterauto.settings.LauncherSettings
+import com.simoneluconi.betterauto.video.ClusterVideoPlan
 import com.simoneluconi.betterauto.video.VideoEncoder
 import com.simoneluconi.betterauto.video.VideoOffer
 import com.simoneluconi.betterauto.video.VideoPlan
@@ -43,12 +44,15 @@ import kotlin.math.roundToInt
  *   phone -> START, only once the screen is ours, as Android Auto does
  *   phone -> CODEC_CONFIG (SPS/PPS), then DATA frames; HU -> ACK per frame
  *   HU -> VIDEO_FOCUS_NOTIFICATION(NATIVE): phone -> STOP; back to PROJECTED: a new START, SPS/PPS, keyframe
+ * The same flow feeds the car's main screen (the launcher) and, as a second channel, its instrument cluster ([role]).
  */
 class VideoChannel(
     session: AapSession,
     channelId: Int,
     private val configs: List<VideoConfiguration>,
-    private val projection: Projection,
+    private val screen: CarScreen,
+    /** Which of the car's screens: only the main one publishes its state ([CarState.video], the viewport) and follows the size setting. */
+    private val role: VideoRole = VideoRole.MAIN,
     /**
      * Ends the connection, where a new one follows by itself (wireless): the way out when even rebuilding the
      * screen gives no picture. Null over a cable, where the screen is rebuilt again later instead.
@@ -57,7 +61,10 @@ class VideoChannel(
     /** Over WiFi (a dongle or a wireless head unit): a slower link, which gets a lower frame and bit rate. */
     private val wireless: Boolean = false,
 ) : ServiceChannel(session, channelId) {
-    override val name = "video"
+    private val main = role == VideoRole.MAIN
+    override val name = if (main) "video" else "cluster video"
+    /** How the log names this stream. */
+    private val label = if (main) "Video" else "Cluster video"
 
     private var config: VideoConfiguration? = null
     private var configIndex = 0
@@ -93,7 +100,7 @@ class VideoChannel(
     private var statsBytes = 0L
     private var statsStart = 0L
 
-    private val settings = LauncherSettings.get(projection.context)
+    private val settings = LauncherSettings.get(screen.context)
     private val scope = channelScope(Dispatchers.Default)
 
     override fun onOpened() {
@@ -102,7 +109,7 @@ class VideoChannel(
             Setup.newBuilder().setType(MediaCodecType.MEDIA_CODEC_VIDEO_H264_BP).build(),
         )
         // Another size: the car screen drawn again at the new density (while one is shown)
-        scope.launch {
+        if (main) scope.launch {
             settings.uiSize.drop(1).collect {
                 EventLog.log("Video: size on the car screen ${it.name.lowercase()}, drawing it again")
                 synchronized(this@VideoChannel) { if (encoder != null) restartStreaming() }
@@ -117,7 +124,7 @@ class VideoChannel(
                 onFocus(VideoFocusNotification.parseFrom(msg.payload))
             MediaMessageId.MEDIA_MESSAGE_ACK_VALUE -> window.release(ackedMessages(msg.payload))
             MediaMessageId.MEDIA_MESSAGE_UPDATE_UI_CONFIG_REQUEST_VALUE -> onUiConfig(UpdateUiConfigRequest.parseFrom(msg.payload))
-            else -> EventLog.log("Video: unhandled message ${msg.id} (${msg.payload.size} bytes)")
+            else -> EventLog.log("$label: unhandled message ${msg.id} (${msg.payload.size} bytes)")
         }
     }
 
@@ -131,7 +138,7 @@ class VideoChannel(
         val ui = request.uiConfig
         fun Insets.text() = "$top/$bottom/$left/$right"
         EventLog.log(
-            "Video: the car's layout: margins ${ui.margins.text()}, content insets ${ui.contentInsets.text()}, " +
+            "$label: the car's layout: margins ${ui.margins.text()}, content insets ${ui.contentInsets.text()}, " +
                 "stable ${ui.stableContentInsets.text()}, theme ${ui.uiTheme.name.removePrefix("UI_THEME_").lowercase()} (top/bottom/left/right)"
         )
         send(MediaMessageId.MEDIA_MESSAGE_UPDATE_UI_CONFIG_REPLY_VALUE, UpdateUiConfigReply.newBuilder().setUiConfig(ui).build())
@@ -141,15 +148,18 @@ class VideoChannel(
         val accepted = response.configurationIndicesList
         val offers = configs.mapIndexed { i, cfg -> cfg.offer(i) }
         val quality = settings.videoQuality.value
-        // Debug: a forced configuration, when the car accepts it (or lists none, meaning any)
-        val forced = forcedConfig?.takeIf { it in configs.indices && (accepted.isEmpty() || it in accepted) }
-        val chosenPlan = if (forced != null) VideoPlanner.planFor(offers[forced], quality, wireless)
-        else VideoPlanner.plan(offers, accepted, quality, wireless)
+        // Debug: a forced configuration, when the car accepts it (or lists none, meaning any); the main screen's only
+        val forced = forcedConfig?.takeIf { main && it in configs.indices && (accepted.isEmpty() || it in accepted) }
+        val chosenPlan = when {
+            !main -> ClusterVideoPlan.plan(offers, accepted, wireless)
+            forced != null -> VideoPlanner.planFor(offers[forced], quality, wireless)
+            else -> VideoPlanner.plan(offers, accepted, quality, wireless)
+        }
         val index = chosenPlan?.index ?: accepted.firstOrNull() ?: 0
-        EventLog.log("Video: the car accepts configurations ${accepted.ifEmpty { configs.indices.toList() }.joinToString()}${if (forced != null) ", using $forced (forced)" else ""}")
+        EventLog.log("$label: the car accepts configurations ${accepted.ifEmpty { configs.indices.toList() }.joinToString()}${if (forced != null) ", using $forced (forced)" else ""}")
         val chosen = configs.getOrNull(index)
         if (response.status != Config.Status.STATUS_READY || chosen == null || chosenPlan == null) {
-            EventLog.log("Video: configuration rejected (${response.status}, index $index)")
+            EventLog.log("$label: configuration rejected (${response.status}, index $index)")
             return
         }
         config = chosen
@@ -157,8 +167,8 @@ class VideoChannel(
         plan = chosenPlan
         window = Semaphore(response.maxUnacked.coerceAtLeast(1))
         EventLog.log(
-            "Video ready: configuration $index, ${chosen.describe()}, max_unacked=${response.maxUnacked}; " +
-                "quality ${quality.name.lowercase()}${if (wireless) " over WiFi" else ""}: " +
+            "$label ready: configuration $index, ${chosen.describe()}, max_unacked=${response.maxUnacked}; " +
+                "${if (main) "quality ${quality.name.lowercase()}" else "cluster"}${if (wireless) " over WiFi" else ""}: " +
                 "${chosenPlan.fps} fps, ${chosenPlan.bitrate / 1000} kbps"
         )
         askFocusIfNotGiven()
@@ -173,7 +183,7 @@ class VideoChannel(
         channelThread("video-focus", daemon = true) {
             Thread.sleep(FOCUS_WAIT_MS)
             if (closed || focused) return@channelThread
-            EventLog.log("Video: no screen from the car after $FOCUS_WAIT_MS ms, asking for it")
+            EventLog.log("$label: no screen from the car after $FOCUS_WAIT_MS ms, asking for it")
             send(
                 MediaMessageId.MEDIA_MESSAGE_VIDEO_FOCUS_REQUEST_VALUE,
                 VideoFocusRequestNotification.newBuilder().setMode(VideoFocusMode.VIDEO_FOCUS_PROJECTED).build(),
@@ -183,7 +193,7 @@ class VideoChannel(
 
     @Synchronized
     private fun onFocus(notification: VideoFocusNotification) {
-        EventLog.log("Video focus: ${notification.focus}")
+        EventLog.log("$label focus: ${notification.focus}")
         val wasFocused = focused
         // The car still shows our video while one of its own popups has the input (mode 4)
         focused = notification.focus == VideoFocusMode.VIDEO_FOCUS_PROJECTED ||
@@ -206,7 +216,7 @@ class VideoChannel(
             }
         }
         // Nobody sees the launcher meanwhile: it stops drawing too, not only the encoder
-        if (running != null) projection.setActive(focused)
+        if (running != null) screen.setActive(focused)
     }
 
     @Synchronized
@@ -222,7 +232,7 @@ class VideoChannel(
         val newEncoder = VideoEncoder(width, height, rates.fps, rates.bitrate)
         encoder = newEncoder
         statsStart = System.nanoTime()
-        CarState.video.value = VideoStats(
+        if (main) CarState.video.value = VideoStats(
             width = width,
             height = height,
             maxUnacked = window.availablePermits(),
@@ -236,18 +246,20 @@ class VideoChannel(
             frameHeadroom = MEDIA_TIMESTAMP_BYTES,
             onFrame = ::sendFrame,
         )
-        CarState.viewport.value = cfg.viewport()
-        // As big as the driver chose ("Size on the car screen"), from the density the car states
-        val density = ((if (cfg.density > 0) cfg.density else 160) * settings.uiSize.value.scale).roundToInt()
-        projection.start(newEncoder.inputSurface, width, height, density)
-        active = this
+        val viewport = cfg.viewport()
+        if (main) CarState.viewport.value = viewport
+        // As big as the driver chose ("Size on the car screen"), from the density the car states; the cluster as stated
+        val stated = if (cfg.density > 0) cfg.density else 160
+        val density = if (main) (stated * settings.uiSize.value.scale).roundToInt() else stated
+        screen.start(newEncoder.inputSurface, width, height, density, viewport)
+        if (main) active = this
         startWatchdog()
     }
 
     private fun startStream() {
         if (started) return
         started = true
-        EventLog.log("Video: the screen is ours, starting the stream (session $streamSession)")
+        EventLog.log("$label: the screen is ours, starting the stream (session $streamSession)")
         send(
             MediaMessageId.MEDIA_MESSAGE_START_VALUE,
             Start.newBuilder().setSessionId(streamSession).setConfigurationIndex(configIndex).build(),
@@ -259,7 +271,7 @@ class VideoChannel(
         if (!started) return
         started = false
         streamSession++
-        EventLog.log("Video: the car took the screen, stream stopped")
+        EventLog.log("$label: the car took the screen, stream stopped")
         send(MediaMessageId.MEDIA_MESSAGE_STOP_VALUE, Stop.getDefaultInstance())
     }
 
@@ -292,7 +304,7 @@ class VideoChannel(
             val blockedMs = (now - sending) / 1_000_000
             if (blockedMs >= STALL_MS && !slowLinkLogged) {
                 slowLinkLogged = true
-                EventLog.log("Video: a frame has been waiting $blockedMs ms to go out, the link to the head unit is slow")
+                EventLog.log("$label: a frame has been waiting $blockedMs ms to go out, the link to the head unit is slow")
             }
             return
         }
@@ -303,7 +315,7 @@ class VideoChannel(
         }
         if (redrawAskedAt == 0L || redrawAskedAt < running.lastOutputNanos) {
             redrawAskedAt = now
-            projection.redraw()
+            screen.redraw()
             return
         }
         if ((now - redrawAskedAt) / 1_000_000 < REDRAW_WAIT_MS) return
@@ -311,7 +323,7 @@ class VideoChannel(
             // Over a cable there is no new session to ask for: a rebuild now and then, in case the cause went away
             if ((now - gaveUpAt) / 1_000_000 < RETRY_AFTER_GIVING_UP_MS) return
             restarts = MAX_RESTARTS - 1
-            EventLog.log("Video: still no frames, trying again (${projection.describe()})")
+            EventLog.log("$label: still no frames, trying again (${screen.describe()})")
         }
         redrawAskedAt = 0L
         if (restarts == MAX_RESTARTS) {
@@ -320,16 +332,16 @@ class VideoChannel(
             val end = endSession
             if (end != null) {
                 // A frozen picture the driver can't leave is worse than a new connection, made by itself in seconds
-                EventLog.log("Video: still no frames after $MAX_RESTARTS restarts, ending the session to connect again (${projection.describe()})")
+                EventLog.log("$label: still no frames after $MAX_RESTARTS restarts, ending the session to connect again (${screen.describe()})")
                 // Not on this thread: closing the session stops this channel, which waits for the watchdog
                 Thread(end, "video-end-session").start()
             } else {
-                EventLog.log("Video: still no frames after $MAX_RESTARTS restarts, trying again in ${RETRY_AFTER_GIVING_UP_MS / 1000} s (${projection.describe()})")
+                EventLog.log("$label: still no frames after $MAX_RESTARTS restarts, trying again in ${RETRY_AFTER_GIVING_UP_MS / 1000} s (${screen.describe()})")
             }
             return
         }
         restarts++
-        EventLog.log("Video: no frames from the encoder for $silentMs ms, not even after a redraw, rebuilding the car screen ($restarts/$MAX_RESTARTS; ${projection.describe()})")
+        EventLog.log("$label: no frames from the encoder for $silentMs ms, not even after a redraw, rebuilding the car screen ($restarts/$MAX_RESTARTS; ${screen.describe()})")
         restartStreaming()
     }
 
@@ -342,7 +354,7 @@ class VideoChannel(
         if (closed) return
         encoder?.stop()
         encoder = null
-        projection.stop()
+        screen.stop()
         maybeStartStreaming()
     }
 
@@ -371,8 +383,8 @@ class VideoChannel(
         if (elapsed < 5_000_000_000L) return
         val fps = statsFrames * 1_000_000_000.0 / elapsed
         val kbps = statsBytes * 8 * 1_000_000 / elapsed
-        CarState.video.value = CarState.video.value.copy(sentFps = fps, kbps = kbps)
-        EventLog.log("Video: %.1f fps, %d kbps".format(Locale.ROOT, fps, kbps))
+        if (main) CarState.video.value = CarState.video.value.copy(sentFps = fps, kbps = kbps)
+        EventLog.log("$label: %.1f fps, %d kbps".format(Locale.ROOT, fps, kbps))
         statsFrames = 0
         statsBytes = 0
         statsStart = System.nanoTime()
@@ -387,7 +399,7 @@ class VideoChannel(
             encoder?.stop()
             encoder = null
         }
-        projection.stop()
+        screen.stop()
     }
 
     companion object {
@@ -417,6 +429,9 @@ class VideoChannel(
         private const val FOCUS_WAIT_MS = 1500L
     }
 }
+
+/** Which of the car's screens a video channel feeds. */
+enum class VideoRole { MAIN, CLUSTER }
 
 fun VideoConfiguration.size(): Pair<Int, Int> = when (codecResolution) {
     VideoCodecResolutionType.VIDEO_1280x720 -> 1280 to 720

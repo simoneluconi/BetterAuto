@@ -31,6 +31,7 @@ import com.simoneluconi.betterauto.EventLog
 import com.simoneluconi.betterauto.car.CarState
 import com.simoneluconi.betterauto.car.VehicleData
 import com.simoneluconi.betterauto.car.VehicleInfo
+import com.simoneluconi.betterauto.projection.ClusterScreen
 import com.simoneluconi.betterauto.projection.Projection
 import com.simoneluconi.betterauto.settings.LauncherSettings
 import com.simoneluconi.betterauto.transport.Transport
@@ -68,8 +69,9 @@ class AapSession(
     private var guidanceSink: AudioSinkChannel? = null
     private var mediaCarrier: Int? = null
     private var guidanceCarrier: Int? = null
-    /** The car's main screen: only its video and input are used (a cluster or auxiliary screen is not drawn yet). */
-    private var mainDisplayId = 0
+    /** The car's main screen, and its instrument cluster's when it offers one and the setting is on ([CarDisplays]). */
+    private var mainSink: VideoSink? = null
+    private var clusterSink: VideoSink? = null
     private val audioFocus = CarAudioFocus(::requestAudioFocus)
 
     @Volatile
@@ -230,7 +232,16 @@ class AapSession(
         }.map { it.id }
         mediaCarrier = audioSinks(AudioStreamType.AUDIO_STREAM_MEDIA).firstOrNull()
         guidanceCarrier = audioSinks(AudioStreamType.AUDIO_STREAM_GUIDANCE).lastOrNull()
-        mainDisplayId = services.firstOrNull { it.isVideoSink() && it.isMainDisplay() }?.mediaSinkService?.displayId ?: 0
+        val sinks = services.filter { it.isVideoSink() }.map {
+            val sink = it.mediaSinkService
+            VideoSink(it.id, sink.displayId, if (sink.hasDisplayType()) sink.displayType else null)
+        }
+        mainSink = CarDisplays.main(sinks)
+        val clusterOn = LauncherSettings.get(projection.context).clusterScreen.value
+        clusterSink = CarDisplays.cluster(sinks, clusterOn)
+        CarDisplays.cluster(sinks)?.let {
+            EventLog.log("Instrument cluster screen offered (channel ${it.channelId}, display ${it.displayId}): ${if (clusterOn) "drawn" else "off in the settings, left closed"}")
+        }
         for (service in services) {
             EventLog.log("  channel ${service.id}: ${service.kind()}")
             // Car makers' own channels (e.g. VW's Exlap): logged to find out what a car offers
@@ -257,18 +268,35 @@ class AapSession(
         !mediaSinkService.hasDisplayType() || mediaSinkService.displayType == DisplayType.DISPLAY_TYPE_MAIN
 
     private fun createChannel(service: Service): ServiceChannel? = when {
-        // A second screen (instrument cluster, auxiliary): one projection only draws the main one, left closed
+        // The instrument cluster's screen: its own display, encoder and content, beside the main one. A frozen cluster
+        // never ends the session: its watchdog rebuilds it only
+        service.isVideoSink() && service.id == clusterSink?.channelId -> {
+            val sink = service.mediaSinkService
+            sink.videoConfigsList.forEachIndexed { i, cfg -> EventLog.log("    video config $i: ${cfg.describe()}") }
+            EventLog.log("    ${sink.displayType.name} screen, display ${sink.displayId}: the instrument cluster")
+            VideoChannel(
+                this, service.id, sink.videoConfigsList, ClusterScreen(projection.context), VideoRole.CLUSTER,
+                wireless = transport.overNetwork,
+            )
+        }
+        // Another second screen (a second cluster or auxiliary, or the cluster with the setting off): left closed
         service.isVideoSink() && !service.isMainDisplay() -> {
             val sink = service.mediaSinkService
             sink.videoConfigsList.forEachIndexed { i, cfg -> EventLog.log("    video config $i: ${cfg.describe()}") }
-            EventLog.log("    ${sink.displayType.name} screen, display ${sink.displayId}: not drawn yet, left closed")
+            EventLog.log("    ${sink.displayType.name} screen, display ${sink.displayId}: not drawn, left closed")
             null
         }
         service.hasInputSourceService() && service.inputSourceService.hasDisplayId() &&
-            service.inputSourceService.displayId != mainDisplayId -> {
+            CarDisplays.inputTarget(service.inputSourceService.displayId, mainSink, clusterSink) != InputTarget.MAIN -> {
             val input = service.inputSourceService
-            EventLog.log("    input for display ${input.displayId} (not the main screen), keys: ${input.keycodesSupportedList.joinToString()}: left closed")
-            null
+            val keys = input.keycodesSupportedList
+            if (CarDisplays.inputTarget(input.displayId, mainSink, clusterSink) == InputTarget.CLUSTER) {
+                EventLog.log("    input for the instrument cluster (display ${input.displayId}), keys: ${keys.joinToString()}")
+                ClusterInputChannel(this, service.id, keys)
+            } else {
+                EventLog.log("    input for display ${input.displayId} (not the main screen), keys: ${keys.joinToString()}: left closed")
+                null
+            }
         }
         service.isVideoSink() -> {
             service.mediaSinkService.videoConfigsList.forEachIndexed { i, cfg ->

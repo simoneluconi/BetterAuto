@@ -834,6 +834,8 @@
     <string name="option_size_150" formatted="false">150%</string>
     <string name="settings_video_quality">Qualità video</string>
     <string name="settings_video_quality_desc">Leggera: fino a 720p a 30 fotogrammi al secondo, per un telefono che scalda o un wireless lento. Standard: fino a 1080p, 30 fotogrammi al secondo in wireless. Alta: il massimo che l\'auto accetta. Dalla prossima connessione.</string>
+    <string name="settings_cluster_screen">Schermo nel quadro strumenti</string>
+    <string name="settings_cluster_screen_desc">Un\'immagine di BetterAuto nel quadro strumenti, per le auto la cui unità centrale offre uno schermo lì (quasi sempre solo dopo una modifica). Per ora la prossima svolta durante una navigazione, altrimenti l\'ora. Dalla prossima connessione.</string>
     <string name="option_video_light">Leggera</string>
     <string name="option_video_standard">Standard</string>
     <string name="option_video_high">Alta</string>

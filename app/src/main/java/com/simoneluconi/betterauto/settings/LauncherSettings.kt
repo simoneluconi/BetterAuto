@@ -44,6 +44,10 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
     /** How much picture goes to the car: read when a connection chooses its video, so a change waits for the next. */
     val videoQuality: StateFlow<VideoQuality> = _videoQuality
 
+    /** BetterAuto's own screen on the instrument cluster, when the car offers one: read when a connection opens its screens. */
+    private val _clusterScreen = boolFlow(KEY_CLUSTER_SCREEN, false)
+    val clusterScreen: StateFlow<Boolean> = _clusterScreen
+
     init {
         // The fixed layouts (one, two or three widgets) before the free arrangement: started over, not carried on
         prefs.edit { for (key in OLD_HOME_KEYS) remove(key) }
@@ -424,6 +428,8 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
 
     fun setVideoQuality(value: VideoQuality) = saveEnum(KEY_VIDEO_QUALITY, value, _videoQuality)
 
+    fun setClusterScreen(value: Boolean) = saveBool(KEY_CLUSTER_SCREEN, value, _clusterScreen)
+
     /** The home for [shape] becomes [value]; the other kind of screen follows while never arranged itself. */
     fun setHome(shape: ScreenShape, value: HomeArrangement) {
         _homes.getValue(shape).value = value
@@ -666,6 +672,7 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
         private const val KEY_DRIVER_SIDE = "driver_side"
         private const val KEY_UI_SIZE = "ui_size"
         private const val KEY_VIDEO_QUALITY = "video_quality"
+        private const val KEY_CLUSTER_SCREEN = "cluster_screen"
         private const val KEY_HOME_SHAPE = "home_shape"
         private const val KEY_HOME_PER_CAR = "home_per_car"
         private const val KEY_HOME_CAR = "home_car"

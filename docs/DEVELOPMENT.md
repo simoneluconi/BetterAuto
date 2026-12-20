@@ -134,13 +134,19 @@ The car's other displays: `-Add` layers more configurations after the main one.
 ```bat
 scripts\dhu.cmd -Add status              :: the cluster's status channels, each in a window of the DHU
 scripts\dhu.cmd -Add status,cluster      :: plus a second screen for the cluster (DHU 2.1)
+scripts\dhu.cmd -Add cluster_cockpit     :: a cluster screen shaped like a Virtual Cockpit's (1080p, 1440x455 shown)
 ```
 
 - `status` (ours, `scripts\dhu\status.ini`): navigation status (turn-by-turn, the "Instrument cluster" window:
   arrow, distance, road, plus phone status), and media playback status (title, artist, source, position).
 - `cluster` and `auxillary_nav` (DHU 2.1, spelled so): a second video screen, a cluster or a navigation-only
-  display, each with its own input. BetterAuto draws only the main screen; the others are logged and left closed
-  (the DHU lists the cluster screen before the main one).
+  display, each with its own input (the DHU lists the cluster screen before the main one). `cluster_cockpit` (ours,
+  `scripts\dhu\cluster_cockpit.ini`) is the same with a Virtual Cockpit's size, as head unit mods announce it.
+  With "Instrument cluster screen" on (Settings › Display › More options; debug `--es clusterScreen on`, from the
+  next connection) BetterAuto draws the cluster: `CarDisplays` picks the sink (CLUSTER, else AUXILIARY), a second
+  `VideoChannel` (role CLUSTER, `ClusterVideoPlan`: the smallest offer, at most 15 fps, Light's bitrate) feeds a
+  `ClusterScreen` (its own virtual display at the car's size and density, `ui/cluster/ClusterContent`), and its input
+  opens as `ClusterInputChannel` (keys bound and logged only). Off, the cluster and its input are left closed.
 
 DHU 2.1 is on the SDK's beta channel only: either switch Android Studio's SDK updates to beta, or put the zip
 listed for `extras;google;auto` 2.1 in `https://dl.google.com/android/repository/repository2-3.xml` in

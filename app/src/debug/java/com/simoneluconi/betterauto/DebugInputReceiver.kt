@@ -98,6 +98,7 @@ import kotlin.concurrent.thread
  *   ... --es uiSize larger   "Size on the car screen": p70, p80, smaller (90%), auto, larger (110%), largest (120%),
  *                            p135 or p150;
  *   ... --es videoQuality light  "Video quality": light, standard or high (from the next connection)
+ *   ... --es clusterScreen on    "Instrument cluster screen": on or off (from the next connection)
  *   ... --es pixelAspect 1.4  pretend the car's pixels are that much wider than tall (its pixel_aspect_ratio):
  *                            the car screen is drawn again at once; "off" back to the car's own
  *   ... --es wifiJoin "ssid,password,WPA2_WPA3_PERSONAL"  the wireless WiFi join alone (WifiJoin), result in the log
@@ -311,6 +312,10 @@ class DebugInputReceiver : BroadcastReceiver() {
         intent.getStringExtra("videoQuality")?.let { name ->
             VideoQuality.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
                 ?.let { LauncherSettings.get(context).setVideoQuality(it) }
+        }
+        intent.getStringExtra("clusterScreen")?.let { value ->
+            LauncherSettings.get(context).setClusterScreen(value.equals("on", ignoreCase = true))
+            EventLog.log("Debug: instrument cluster screen ${if (value.equals("on", ignoreCase = true)) "on" else "off"} from the next connection")
         }
         intent.getStringExtra("pixelAspect")?.let { value ->
             VideoChannel.forcedPixelAspect = value.toFloatOrNull()?.takeIf { it in 0.5f..2f }

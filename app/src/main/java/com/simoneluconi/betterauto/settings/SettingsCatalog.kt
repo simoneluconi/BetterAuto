@@ -410,6 +410,10 @@ object SettingsCatalog {
             ),
             { it.videoQuality }, LauncherSettings::setVideoQuality, more = true,
         ),
+        ChoiceSetting(
+            "cluster_screen", display, R.string.settings_cluster_screen, R.string.settings_cluster_screen_desc, onOff,
+            { it.clusterScreen }, LauncherSettings::setClusterScreen, more = true,
+        ),
         RailLayoutSetting("rail_layout", display, R.string.settings_rail_layout, R.string.settings_rail_layout_desc, R.string.settings_shown_summary),
         ChoiceSetting(
             "clock", display, R.string.settings_clock, R.string.settings_clock_desc,

@@ -836,6 +836,8 @@
     <string name="option_size_150" formatted="false">150%</string>
     <string name="settings_video_quality">Video quality</string>
     <string name="settings_video_quality_desc">Light: up to 720p at 30 frames a second, for a phone that gets hot or a slow wireless link. Standard: up to 1080p, 30 frames a second wireless. High: the most the car takes. From the next connection.</string>
+    <string name="settings_cluster_screen">Instrument cluster screen</string>
+    <string name="settings_cluster_screen_desc">A picture of BetterAuto\'s own on the instrument cluster, for cars whose head unit offers a screen there (most only after a modification). For now the next turn during a navigation, otherwise the time. From the next connection.</string>
     <string name="option_video_light">Light</string>
     <string name="option_video_standard">Standard</string>
     <string name="option_video_high">High</string>
