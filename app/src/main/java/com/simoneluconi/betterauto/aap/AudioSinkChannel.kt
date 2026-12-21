@@ -50,6 +50,8 @@ class AudioSinkChannel(
     private val focus: CarAudioFocus,
     /** False for a second sink of the same kind: set up as the car expects, but never fed. */
     private val carriesSound: Boolean = true,
+    /** The link is a network (WiFi): the car's acks may stall for a second, the pacing lets that much wait. */
+    private val overNetwork: Boolean = false,
 ) : ServiceChannel(session, channelId), AudioSink {
     private val media = stream != AudioStreamType.AUDIO_STREAM_GUIDANCE
     private val owner = if (media) CarAudioFocus.Owner.MEDIA else CarAudioFocus.Owner.GUIDANCE
@@ -160,8 +162,9 @@ class AudioSinkChannel(
         maxQueuedBytes = bytesPerSecond * (if (media) MAX_QUEUE_MS else MAX_QUEUE_GUIDANCE_MS) / 1000
         window = Semaphore(response.maxUnacked.coerceAtLeast(1))
         // Prompts have no picture to keep up with: a late word matters less than a lost one
-        pacing = if (media) AudioPacing(bytesPerSecond / 1000.0) else null
-        EventLog.log("$label ready: $format, max_unacked=${response.maxUnacked}${if (carriesSound) "" else ", left unused"}")
+        pacing = if (media) AudioPacing(bytesPerSecond / 1000.0, if (overNetwork) AudioPacing.Limits.NETWORK else AudioPacing.Limits.CABLE) else null
+        val link = if (media && overNetwork) ", pacing for a network link" else ""
+        EventLog.log("$label ready: $format, max_unacked=${response.maxUnacked}$link${if (carriesSound) "" else ", left unused"}")
         if (!carriesSound) return
         if (media) CarState.audio.value = "$format · idle"
 

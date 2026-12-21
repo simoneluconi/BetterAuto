@@ -98,6 +98,19 @@ class CarMapState(private var defaultZoom: Double, private val tilt: Double) {
     internal var heightPx = 0
     internal var widthPx = 0
 
+    /**
+     * What covers the map's edges (left, top, right, bottom, px), e.g. a cluster's dials over a map drawn edge to
+     * edge: the car is kept in the rest, looking ahead in it as on a whole map.
+     */
+    private var focusInsets = intArrayOf(0, 0, 0, 0)
+
+    fun setFocusInsets(left: Int, top: Int, right: Int, bottom: Int) {
+        val insets = intArrayOf(left, top, right, bottom).map { it.coerceAtLeast(0) }.toIntArray()
+        if (insets.contentEquals(focusInsets)) return
+        focusInsets = insets
+        map?.let { camera(it, animate = false) }
+    }
+
     /** How far out the speed takes the map: 0 in town, 1 on faster roads, 2 on motorways. */
     private var speedBand = 0
 
@@ -273,8 +286,10 @@ class CarMapState(private var defaultZoom: Double, private val tilt: Double) {
         val duration = if (animate) CAMERA_MS else 0L
         val pitch = if (heading) tilt else 0.0
         val mode = if (heading) CameraMode.TRACKING_GPS else CameraMode.TRACKING_GPS_NORTH
-        // Looking ahead: the car sits low on the screen, the road in front gets the room
-        component.paddingWhileTracking(doubleArrayOf(0.0, if (heading) heightPx * AHEAD_SHARE else 0.0, 0.0, 0.0), duration)
+        // Looking ahead: the car sits low on the screen, the road in front gets the room (of the part not covered)
+        val (left, top, right, bottom) = focusInsets.map { it.toDouble() }
+        val ahead = if (heading) (heightPx - top - bottom).coerceAtLeast(0.0) * AHEAD_SHARE else 0.0
+        component.paddingWhileTracking(doubleArrayOf(left, top + ahead, right, bottom), duration)
         if (component.cameraMode == mode) {
             // Already following this way: a new mode would start a transition that swallows the zoom and tilt
             component.zoomWhileTracking(zoom, duration)

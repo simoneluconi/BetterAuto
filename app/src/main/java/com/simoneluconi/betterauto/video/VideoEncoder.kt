@@ -133,6 +133,12 @@ class VideoEncoder(width: Int, height: Int, fps: Int, bitrate: Int) {
         }.onFailure { EventLog.log("Encoder: cannot ${if (paused) "pause" else "resume"}: $it") }
     }
 
+    /** The next frame (a still screen's next repeat, within [STATIC_REPEAT_US]) is coded whole, as sharp as a keyframe is. */
+    fun requestKeyframe() {
+        runCatching { codec.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) }) }
+            .onFailure { EventLog.log("Encoder: no keyframe on request: $it") }
+    }
+
     fun stop() {
         running = false
         drainThread?.join(500)

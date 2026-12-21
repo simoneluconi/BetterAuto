@@ -23,10 +23,13 @@ import java.time.LocalTime
 
 /**
  * Whether the car screen shows its night palette, by the theme setting: Auto as [DayNight] decides it (the car where
- * it can be believed, the sun, the schedule), the schedule's hours, or always day or night.
+ * it can be believed, the sun, the schedule), the schedule's hours, or always day or night. [logAs] names the screen
+ * in the log line of each change (the main one, the cluster's).
  */
 @Composable
-internal fun rememberNight(context: Context, settings: LauncherSettings, mode: ThemeMode, carNight: Boolean?): Boolean {
+internal fun rememberNight(
+    context: Context, settings: LauncherSettings, mode: ThemeMode, carNight: Boolean?, logAs: String = "Theme",
+): Boolean {
     val headUnit by CarState.headUnit.collectAsStateWithLifecycle()
     val from by settings.nightFrom.collectAsStateWithLifecycle()
     val until by settings.nightUntil.collectAsStateWithLifecycle()
@@ -64,7 +67,7 @@ internal fun rememberNight(context: Context, settings: LauncherSettings, mode: T
         place != null -> "the sun"
         else -> "the schedule"
     }
-    LaunchedEffect(night, reason) { EventLog.log("Theme: ${if (night) "night" else "day"}, by $reason") }
+    LaunchedEffect(night, reason) { EventLog.log("$logAs: ${if (night) "night" else "day"}, by $reason") }
     return night
 }
 

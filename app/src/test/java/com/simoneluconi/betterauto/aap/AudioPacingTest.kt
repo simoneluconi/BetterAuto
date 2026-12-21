@@ -102,4 +102,30 @@ class AudioPacingTest {
         pace.loosen(now + AudioPacing.CALM_MS + 1)
         assertEquals(AudioPacing.MAX_CALM_MS, pace.calmMs)
     }
+
+    @Test
+    fun overANetworkAStallOfASecondWaitsInsteadOfBeingDropped() {
+        val cable = AudioPacing(bytesPerMs)
+        val network = AudioPacing(bytesPerMs, AudioPacing.Limits.NETWORK)
+        // The allowance on its way and no ack for a second: a second captured meanwhile waits on the phone
+        for (pace in listOf(cable, network)) pace.sent(ms(AudioPacing.BASE_MS))
+        val waiting = ms(1000)
+        assertTrue(cable.inFlightBytes + waiting > cable.latencyLimitBytes())
+        assertTrue(network.inFlightBytes + waiting <= network.latencyLimitBytes())
+        // Same small delay on a steady link
+        assertEquals(cable.roomBytes(), network.roomBytes())
+    }
+
+    @Test
+    fun overANetworkTheAllowanceGrowsFurtherAndFaster() {
+        val pace = AudioPacing(bytesPerMs, AudioPacing.Limits.NETWORK)
+        assertTrue(pace.loosen(0))
+        assertEquals(AudioPacing.BASE_MS + AudioPacing.NETWORK_STEP_MS, pace.allowanceMs)
+        var now = 0L
+        repeat(20) {
+            now += AudioPacing.LOOSEN_GAP_MS
+            pace.loosen(now)
+        }
+        assertEquals(AudioPacing.NETWORK_MAX_MS, pace.allowanceMs)
+    }
 }

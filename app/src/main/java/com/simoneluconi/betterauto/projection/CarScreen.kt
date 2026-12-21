@@ -27,4 +27,7 @@ interface CarScreen {
 
     /** The screen's state for the log, when it gives no frames. */
     fun describe(): String
+
+    /** Calls [action] (on the main thread) each time the picture stops changing; screens that don't tell ignore it. */
+    fun onStill(action: () -> Unit) = Unit
 }

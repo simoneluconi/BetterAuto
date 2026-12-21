@@ -10,8 +10,21 @@ package com.simoneluconi.betterauto.aap
  *
  * A car that wants more ahead (no ack while we hold the allowance, or drops again and again) gets it, a
  * step at a time; a calm half minute takes a step back. Not thread-safe: callers hold one lock. Pure, for tests.
+ *
+ * Over a network ([Limits.NETWORK]) the car's acks stall for up to a second at a time (an Audi's own wireless Android
+ * Auto on its 2.4 GHz hotspot): with the allowance on its way, the audio waiting on the phone passed the margin
+ * within 150 ms and was dropped, a gap at every stall. There a whole stall may wait, and the allowance grows
+ * further and faster; a steady link keeps the same small delay.
  */
-internal class AudioPacing(private val bytesPerMs: Double) {
+internal class AudioPacing(private val bytesPerMs: Double, private val limits: Limits = Limits.CABLE) {
+    /** How far the allowance may grow, by how much at a time, and how much may wait on the phone beyond it. */
+    internal data class Limits(val maxMs: Int, val stepMs: Int, val marginMs: Int) {
+        companion object {
+            val CABLE = Limits(MAX_MS, STEP_MS, MARGIN_MS)
+            val NETWORK = Limits(NETWORK_MAX_MS, NETWORK_STEP_MS, NETWORK_MARGIN_MS)
+        }
+    }
+
     private val sizes = ArrayDeque<Int>()
 
     /** Bytes sent and not acknowledged yet. */
@@ -40,7 +53,7 @@ internal class AudioPacing(private val bytesPerMs: Double) {
     fun roomBytes(): Int = if (sizes.isEmpty()) Int.MAX_VALUE else (allowanceMs * bytesPerMs).toInt() - inFlightBytes
 
     /** Sent plus waiting above this: the oldest waiting audio goes. */
-    fun latencyLimitBytes(): Int = ((allowanceMs + MARGIN_MS) * bytesPerMs).toInt()
+    fun latencyLimitBytes(): Int = ((allowanceMs + limits.marginMs) * bytesPerMs).toInt()
 
     fun sent(bytes: Int) {
         sizes.addLast(bytes)
@@ -64,8 +77,8 @@ internal class AudioPacing(private val bytesPerMs: Double) {
             calmMs = (calmMs * 2).coerceAtMost(MAX_CALM_MS)
             lastTightenAt = Long.MIN_VALUE / 2
         }
-        if (allowanceMs >= MAX_MS || nowMs - lastLoosenAt < LOOSEN_GAP_MS) return false
-        allowanceMs = (allowanceMs + STEP_MS).coerceAtMost(MAX_MS)
+        if (allowanceMs >= limits.maxMs || nowMs - lastLoosenAt < LOOSEN_GAP_MS) return false
+        allowanceMs = (allowanceMs + limits.stepMs).coerceAtMost(limits.maxMs)
         lastLoosenAt = nowMs
         return true
     }
@@ -73,7 +86,7 @@ internal class AudioPacing(private val bytesPerMs: Double) {
     /** After [calmMs] without trouble, one step back toward [BASE_MS]. Returns true if changed. */
     fun tighten(nowMs: Long): Boolean {
         if (allowanceMs <= BASE_MS || nowMs - lastTroubleAt < calmMs) return false
-        allowanceMs = (allowanceMs - STEP_MS).coerceAtLeast(BASE_MS)
+        allowanceMs = (allowanceMs - limits.stepMs).coerceAtLeast(BASE_MS)
         lastTroubleAt = nowMs
         lastTightenAt = nowMs
         return true
@@ -86,6 +99,11 @@ internal class AudioPacing(private val bytesPerMs: Double) {
 
         /** Waiting audio on top of the allowance: one ack's worth, so a steady stream never drops. */
         const val MARGIN_MS = 150
+
+        /** Over a network: a stall of a second waits instead of being dropped; up to 2 s ahead, 250 ms a step. */
+        const val NETWORK_MARGIN_MS = 1000
+        const val NETWORK_MAX_MS = 2000
+        const val NETWORK_STEP_MS = 250
 
         /** No ack for this long while the allowance is used up: the car waits for more before it plays. */
         const val STALL_MS = 500L

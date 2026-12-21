@@ -252,6 +252,9 @@ class VideoChannel(
         val stated = if (cfg.density > 0) cfg.density else 160
         val density = if (main) (stated * settings.uiSize.value.scale).roundToInt() else stated
         screen.start(newEncoder.inputSurface, width, height, density, viewport)
+        // The cluster's map smears small text while it moves: once still, a keyframe codes it sharp again
+        // (on the main thread, no lock: a stopped encoder only refuses the request)
+        if (!main) screen.onStill { encoder?.requestKeyframe() }
         if (main) active = this
         startWatchdog()
     }

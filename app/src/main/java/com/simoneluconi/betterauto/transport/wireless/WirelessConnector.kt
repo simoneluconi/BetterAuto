@@ -11,6 +11,7 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.PowerManager
 import androidx.core.content.edit
 import com.simoneluconi.betterauto.EventLog
 import com.simoneluconi.betterauto.audio.ShizukuAudio
@@ -116,7 +117,8 @@ class WirelessConnector(private val context: Context) : Closeable {
             throw e
         }
         runCatching { bootstrap.reportConnection(Status.STATUS_SUCCESS) }
-        EventLog.log("Wireless: connected to $name")
+        // No delay: small writes (keys, acks) never wait for the car's delayed ACK (Nagle)
+        EventLog.log("Wireless: connected to $name, TCP no delay ${if (tcp.tcpNoDelay) "on" else "OFF"}")
         holdLowLatencyWifi()
         val transport = TcpTransport(tcp, onClose = ::close)
         // The WiFi going away ends the session, as unplugging the cable does (the car was switched off)
@@ -159,7 +161,14 @@ class WirelessConnector(private val context: Context) : Closeable {
                 setReferenceCounted(false)
                 acquire()
             }
-        }.onSuccess { wifiLock = it }.onFailure { EventLog.log("Wireless: no low-latency WiFi ($it)") }
+        }.onSuccess {
+            wifiLock = it
+            // Android applies it to the phone's main WiFi, and only while BetterAuto is on the phone's screen: with
+            // dual WiFi the car's network is the second one, which may stay in power saving (late acks)
+            val where = if (dualWifi(context)) "the car's network on the second WiFi" else "the car's network as the main WiFi"
+            val screen = if (context.getSystemService(PowerManager::class.java)?.isInteractive == true) "on" else "off"
+            EventLog.log("Wireless: low-latency WiFi lock ${if (it.isHeld) "held" else "not held"}, $where, phone screen $screen")
+        }.onFailure { EventLog.log("Wireless: no low-latency WiFi ($it)") }
     }
 
     /**

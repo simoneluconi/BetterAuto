@@ -325,7 +325,10 @@ class AapSession(
             }
             // Which one of its kind carries the sound: chosen with all of them in view, see onServiceDiscovery
             val carries = service.id == (if (type == AudioStreamType.AUDIO_STREAM_MEDIA) mediaCarrier else guidanceCarrier)
-            AudioSinkChannel(this, service.id, service.mediaSinkService.audioConfigsList, type, audioFocus, carriesSound = carries).also {
+            AudioSinkChannel(
+                this, service.id, service.mediaSinkService.audioConfigsList, type, audioFocus,
+                carriesSound = carries, overNetwork = transport.overNetwork,
+            ).also {
                 if (carries) {
                     if (type == AudioStreamType.AUDIO_STREAM_MEDIA) audioSink = it else guidanceSink = it
                 } else {

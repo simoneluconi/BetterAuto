@@ -27,6 +27,12 @@ object CarState {
     /** Where the car says the driver sits: true on the right, false on the left, null when it does not say. */
     val driverOnRight = MutableStateFlow<Boolean?>(null)
 
+    /**
+     * Our turn-by-turn goes to the car's own displays (it gave us the navigation, or asked for it): the car draws the
+     * next turn itself in its cluster, so our cluster screen leaves it out.
+     */
+    val turnByTurnInCluster = MutableStateFlow(false)
+
     /** Development: pretend the car screen has this shape ("9:16", "1280x480"), inside the real frame. */
     val simulatedScreen = MutableStateFlow<String?>(null)
 
@@ -56,6 +62,7 @@ object CarState {
         viewport.value = null
         touchscreen.value = false
         driverOnRight.value = null
+        turnByTurnInCluster.value = false
     }
 }
 

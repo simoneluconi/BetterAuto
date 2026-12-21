@@ -22,13 +22,16 @@ class ClusterVideoPlanTest {
     }
 
     @Test
-    fun theBitrateIsLightsAtThatRate() {
+    fun theBitrateIsStandardsAtThatRateForSharpText() {
         val plan = ClusterVideoPlan.plan(listOf(cockpit), emptyList(), wireless = false)!!
-        assertEquals(VideoPlanner.bitrate(1920, 1080, 15, VideoQuality.LIGHT, false), plan.bitrate)
-        // Far below what the main screen gets at 1080p 60
-        assertTrue(plan.bitrate < VideoPlanner.bitrate(1920, 1080, 60, VideoQuality.STANDARD, false) / 3)
-        // A small cluster stays at the floor
-        assertEquals(1_500_000, ClusterVideoPlan.plan(listOf(small), emptyList(), wireless = true)!!.bitrate)
+        assertEquals(VideoPlanner.bitrate(1920, 1080, 15, VideoQuality.STANDARD, false), plan.bitrate)
+        assertTrue(plan.bitrate > VideoPlanner.bitrate(1920, 1080, 15, VideoQuality.LIGHT, false))
+        // Still well below what the main screen gets at 1080p 60
+        assertTrue(plan.bitrate < VideoPlanner.bitrate(1920, 1080, 60, VideoQuality.STANDARD, false) / 2)
+        // Over WiFi the same, under the link's ceiling
+        assertEquals(plan.bitrate, ClusterVideoPlan.plan(listOf(cockpit), emptyList(), wireless = true)!!.bitrate)
+        // A small cluster gets the floor
+        assertEquals(ClusterVideoPlan.MIN_BITRATE, ClusterVideoPlan.plan(listOf(small), emptyList(), wireless = true)!!.bitrate)
     }
 
     @Test

@@ -36,6 +36,23 @@ class ClusterScreen(override val context: Context) : CarScreen {
     @Volatile
     private var lastDrawAt = 0L
 
+    /**
+     * The map stopped moving: the encoder is asked for a keyframe at once, so still text is coded sharp again within
+     * [STILL_MS] instead of at the next periodic keyframe; at most once per [STILL_GAP_MS].
+     */
+    private var stillAction: (() -> Unit)? = null
+    private var lastStillAt = 0L
+    private val still = Runnable {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastStillAt < STILL_GAP_MS) return@Runnable
+        lastStillAt = now
+        stillAction?.invoke()
+    }
+
+    override fun onStill(action: () -> Unit) {
+        main.post { stillAction = action }
+    }
+
     override fun start(surface: Surface, width: Int, height: Int, densityDpi: Int, viewport: Viewport) {
         main.post {
             try {
@@ -45,7 +62,11 @@ class ClusterScreen(override val context: Context) : CarScreen {
                 presentation = ClusterPresentation(context, display.display, viewport).also {
                     it.show()
                     lastDrawAt = 0L
-                    it.window?.decorView?.viewTreeObserver?.addOnDrawListener { lastDrawAt = SystemClock.uptimeMillis() }
+                    it.window?.decorView?.viewTreeObserver?.addOnDrawListener {
+                        lastDrawAt = SystemClock.uptimeMillis()
+                        main.removeCallbacks(still)
+                        main.postDelayed(still, STILL_MS)
+                    }
                 }
                 EventLog.log("Cluster screen started: ${width}x$height @ $densityDpi dpi, shown ${viewport.width}x${viewport.height} at ${viewport.left},${viewport.top}")
             } catch (e: Exception) {
@@ -56,6 +77,7 @@ class ClusterScreen(override val context: Context) : CarScreen {
 
     override fun stop() {
         main.post {
+            main.removeCallbacks(still)
             presentation?.dismiss()
             presentation = null
             virtualDisplay?.release()
@@ -79,6 +101,14 @@ class ClusterScreen(override val context: Context) : CarScreen {
         val drew = lastDrawAt.takeIf { it != 0L }?.let { "${SystemClock.uptimeMillis() - it} ms ago" } ?: "not yet"
         return "cluster display ${if (virtualDisplay != null) "on" else "none"}, " +
             "${if (presentation?.isShowing == true) "shown" else "not shown"}, last drew $drew"
+    }
+
+    private companion object {
+        /** No new picture for this long: the map is still. */
+        const val STILL_MS = 400L
+
+        /** The encoder's own keyframes come every 2 s: more often than this would only cost the link. */
+        const val STILL_GAP_MS = 1_500L
     }
 }
 

@@ -25,6 +25,7 @@ import com.simoneluconi.betterauto.map.nav.Destination
 import com.simoneluconi.betterauto.map.nav.Navigation
 import com.simoneluconi.betterauto.map.nav.Trip
 import com.simoneluconi.betterauto.ui.vehicle.VehicleScreenState
+import com.simoneluconi.betterauto.ui.cluster.ClusterTestPattern
 import com.simoneluconi.betterauto.notifications.CarNotifications
 import com.simoneluconi.betterauto.phone.CallPhase
 import com.simoneluconi.betterauto.phone.Calls
@@ -99,6 +100,8 @@ import kotlin.concurrent.thread
  *                            p135 or p150;
  *   ... --es videoQuality light  "Video quality": light, standard or high (from the next connection)
  *   ... --es clusterScreen on    "Instrument cluster screen": on or off (from the next connection)
+ *   ... --es clusterPattern on   a 1:1 test picture on the cluster instead of the map: on (1 px lines, small text),
+ *                            ruler (numbered rows, bands, a square: how the car resamples it), off
  *   ... --es pixelAspect 1.4  pretend the car's pixels are that much wider than tall (its pixel_aspect_ratio):
  *                            the car screen is drawn again at once; "off" back to the car's own
  *   ... --es wifiJoin "ssid,password,WPA2_WPA3_PERSONAL"  the wireless WiFi join alone (WifiJoin), result in the log
@@ -316,6 +319,14 @@ class DebugInputReceiver : BroadcastReceiver() {
         intent.getStringExtra("clusterScreen")?.let { value ->
             LauncherSettings.get(context).setClusterScreen(value.equals("on", ignoreCase = true))
             EventLog.log("Debug: instrument cluster screen ${if (value.equals("on", ignoreCase = true)) "on" else "off"} from the next connection")
+        }
+        intent.getStringExtra("clusterPattern")?.let { value ->
+            ClusterTestPattern.mode.value = when (value.lowercase()) {
+                "on", "sharpness" -> ClusterTestPattern.Mode.SHARPNESS
+                "ruler" -> ClusterTestPattern.Mode.RULER
+                else -> ClusterTestPattern.Mode.OFF
+            }
+            EventLog.log("Debug: cluster test pattern ${ClusterTestPattern.mode.value.name.lowercase()}")
         }
         intent.getStringExtra("pixelAspect")?.let { value ->
             VideoChannel.forcedPixelAspect = value.toFloatOrNull()?.takeIf { it in 0.5f..2f }

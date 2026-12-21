@@ -6,19 +6,27 @@ version and date.
 
 ## Unreleased
 
+## 0.4.20 (2026-12-21)
+
 ### English
 
 - **Instrument cluster screen** (Settings › Display › More options, off by default): cars whose head unit offers a
   screen on the instrument cluster (most only after a modification) can now get BetterAuto's own picture there, at
-  the cluster's own size, beside the main screen. A first version: the next turn during a navigation, otherwise the
-  time.
+  the cluster's own size, beside the main screen: the map, edge to edge in whatever window the cluster opens for it,
+  the car always in the part its dials leave free, day or night as the main screen; during a navigation the next
+  turn too, unless the car already shows it there itself.
+- **Wireless audio**: with a car that confirms the sound late over WiFi (a car's own wireless Android Auto), the music
+  no longer skips at every hiccup: up to a second of it waits instead of being dropped.
 
 ### Italiano
 
 - **Schermo nel quadro strumenti** (Impostazioni › Aspetto › Altre opzioni, spento di serie): le auto la cui unità
   centrale offre uno schermo nel quadro strumenti (quasi sempre solo dopo una modifica) possono ora ricevere lì
-  un'immagine di BetterAuto, alla misura del quadro, accanto allo schermo principale. Una prima versione: la prossima
-  svolta durante una navigazione, altrimenti l'ora.
+  un'immagine di BetterAuto, alla misura del quadro, accanto allo schermo principale: la mappa, da bordo a bordo nella
+  finestra che il quadro le apre, con l'auto sempre nella parte lasciata libera dagli strumenti, di giorno o di notte
+  come lo schermo principale; durante una navigazione anche la prossima svolta, se l'auto non la mostra già da sé.
+- **Audio wireless**: con un'auto che conferma il suono in ritardo via WiFi (l'Android Auto wireless dell'auto
+  stessa), la musica non salta più a ogni intoppo: fino a un secondo di audio aspetta invece di essere scartato.
 
 ## 0.4.19 (2026-12-18)
 

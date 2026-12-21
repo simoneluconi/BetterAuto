@@ -144,11 +144,13 @@ class NavigationStatusChannel(
     private fun start() {
         stop()
         job = scope.launch { Navigation.state.collect { update(it) } }
+        CarState.turnByTurnInCluster.value = true
     }
 
     private fun stop() {
         job?.cancel()
         job = null
+        CarState.turnByTurnInCluster.value = false
         pendingDistance?.cancel()
         pendingDistance = null
         status = null
@@ -298,7 +300,10 @@ class NavigationStatusChannel(
         return imperial to formats
     }
 
-    override fun close() = scope.cancel()
+    override fun close() {
+        scope.cancel()
+        CarState.turnByTurnInCluster.value = false
+    }
 
     /**
      * The car gave us the navigation focus (or took it back for its own navigation). Granted, the turn-by-turn goes
