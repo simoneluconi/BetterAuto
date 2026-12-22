@@ -14,9 +14,14 @@ package com.simoneluconi.betterauto.aap
  * Over a network ([Limits.NETWORK]) the car's acks stall for up to a second at a time (an Audi's own wireless Android
  * Auto on its 2.4 GHz hotspot): with the allowance on its way, the audio waiting on the phone passed the margin
  * within 150 ms and was dropped, a gap at every stall. There a whole stall may wait, and the allowance grows
- * further and faster; a steady link keeps the same small delay.
+ * further and faster; a steady link keeps the same small delay. What waited stays as delay (the car plays at the
+ * pace it is fed), harmless for music but not under a picture: [use] switches back to the tight limits there.
  */
-internal class AudioPacing(private val bytesPerMs: Double, private val limits: Limits = Limits.CABLE) {
+internal class AudioPacing(private val bytesPerMs: Double, limits: Limits = Limits.CABLE) {
+    /** The limits in force; [use] changes them. */
+    var limits = limits
+        private set
+
     /** How far the allowance may grow, by how much at a time, and how much may wait on the phone beyond it. */
     internal data class Limits(val maxMs: Int, val stepMs: Int, val marginMs: Int) {
         companion object {
@@ -80,6 +85,17 @@ internal class AudioPacing(private val bytesPerMs: Double, private val limits: L
         if (allowanceMs >= limits.maxMs || nowMs - lastLoosenAt < LOOSEN_GAP_MS) return false
         allowanceMs = (allowanceMs + limits.stepMs).coerceAtMost(limits.maxMs)
         lastLoosenAt = nowMs
+        return true
+    }
+
+    /**
+     * Other limits from now on: the allowance is brought within the new ones at once, and [latencyLimitBytes]
+     * follows, so the caller's next trim drops what waits beyond them. Returns true if they changed.
+     */
+    fun use(newLimits: Limits): Boolean {
+        if (newLimits == limits) return false
+        limits = newLimits
+        allowanceMs = allowanceMs.coerceAtMost(newLimits.maxMs)
         return true
     }
 

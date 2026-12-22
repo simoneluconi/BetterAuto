@@ -128,4 +128,23 @@ class AudioPacingTest {
         }
         assertEquals(AudioPacing.NETWORK_MAX_MS, pace.allowanceMs)
     }
+
+    @Test
+    fun underAPictureTheNetworkDelayGoesBackToTheCables() {
+        val pace = AudioPacing(bytesPerMs, AudioPacing.Limits.NETWORK)
+        var now = 0L
+        repeat(20) {
+            now += AudioPacing.LOOSEN_GAP_MS
+            pace.loosen(now)
+        }
+        assertEquals(AudioPacing.NETWORK_MAX_MS, pace.allowanceMs)
+
+        assertTrue(pace.use(AudioPacing.Limits.CABLE))
+        assertFalse(pace.use(AudioPacing.Limits.CABLE))
+        assertEquals(AudioPacing.MAX_MS, pace.allowanceMs)
+        assertEquals(ms(AudioPacing.MAX_MS + AudioPacing.MARGIN_MS), pace.latencyLimitBytes())
+        // Back to music: the network's margin again, the allowance grows from where it is
+        assertTrue(pace.use(AudioPacing.Limits.NETWORK))
+        assertEquals(ms(AudioPacing.MAX_MS + AudioPacing.NETWORK_MARGIN_MS), pace.latencyLimitBytes())
+    }
 }

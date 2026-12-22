@@ -6,6 +6,20 @@ version and date.
 
 ## Unreleased
 
+## 0.4.21 (2026-12-22)
+
+### English
+
+- **Phone apps over wireless**: while an app of the phone (a video) is open in the car, its sound stays in step with
+  the picture again: the extra wait 0.4.20 allows over WiFi, which could leave the sound a second or more behind,
+  now applies to music only.
+
+### Italiano
+
+- **App del telefono in wireless**: mentre un'app del telefono (un video) è aperta nell'auto, l'audio torna a
+  seguire l'immagine: l'attesa in più che la 0.4.20 concede via WiFi, che poteva lasciare l'audio indietro di un
+  secondo o più, ora vale solo per la musica.
+
 ## 0.4.20 (2026-12-21)
 
 ### English

@@ -16,6 +16,7 @@ import com.simoneluconi.betterauto.audio.CarAudio
 import com.simoneluconi.betterauto.audio.PcmFormat
 import com.simoneluconi.betterauto.car.CarState
 import com.simoneluconi.betterauto.media.NowPlaying
+import com.simoneluconi.betterauto.projection.PhoneAppDisplay
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -50,7 +51,7 @@ class AudioSinkChannel(
     private val focus: CarAudioFocus,
     /** False for a second sink of the same kind: set up as the car expects, but never fed. */
     private val carriesSound: Boolean = true,
-    /** The link is a network (WiFi): the car's acks may stall for a second, the pacing lets that much wait. */
+    /** The link is a network (WiFi): the car's acks may stall for a second, the pacing lets that much wait (not under a phone app's picture). */
     private val overNetwork: Boolean = false,
 ) : ServiceChannel(session, channelId), AudioSink {
     private val media = stream != AudioStreamType.AUDIO_STREAM_GUIDANCE
@@ -162,7 +163,7 @@ class AudioSinkChannel(
         maxQueuedBytes = bytesPerSecond * (if (media) MAX_QUEUE_MS else MAX_QUEUE_GUIDANCE_MS) / 1000
         window = Semaphore(response.maxUnacked.coerceAtLeast(1))
         // Prompts have no picture to keep up with: a late word matters less than a lost one
-        pacing = if (media) AudioPacing(bytesPerSecond / 1000.0, if (overNetwork) AudioPacing.Limits.NETWORK else AudioPacing.Limits.CABLE) else null
+        pacing = if (media) AudioPacing(bytesPerSecond / 1000.0, pacingLimits()) else null
         val link = if (media && overNetwork) ", pacing for a network link" else ""
         EventLog.log("$label ready: $format, max_unacked=${response.maxUnacked}$link${if (carriesSound) "" else ", left unused"}")
         if (!carriesSound) return
@@ -256,6 +257,10 @@ class AudioSinkChannel(
             // Too far behind (car stopped acking, or a hiccup left a backlog): drop the oldest audio rather than
             // keep the delay. The music counts what is already on its way to the car too
             val pace = pacing
+            // A phone app on the car screen (a video) needs its sound in step: the tight limits there, even over WiFi;
+            // the trim below then drops what waited beyond them, as intended (not a sign of a slow car)
+            val switched = pace != null && pace.use(pacingLimits())
+            if (switched) EventLog.log("$label: pacing for ${if (pace!!.limits == AudioPacing.Limits.NETWORK) "a network link" else "a picture in step"}, allowing ${pace.allowanceMs} ms ahead")
             val limit = if (pace != null) pace.latencyLimitBytes() - pace.inFlightBytes else maxQueuedBytes
             var dropped = false
             while (queuedBytes > limit) {
@@ -266,11 +271,18 @@ class AudioSinkChannel(
                 dropped = true
             }
             // Dropping again and again: this car needs more ahead than we allow
-            if (dropped && pace != null && pace.loosen(SystemClock.elapsedRealtime())) {
+            if (dropped && !switched && pace != null && pace.loosen(SystemClock.elapsedRealtime())) {
                 EventLog.log("$label: audio dropped to keep up, allowing ${pace.allowanceMs} ms ahead (a step back after ${pace.calmMs / 1000} s calm)")
             }
         }
     }
+
+    /**
+     * Over WiFi a stall's audio waits rather than skip, and stays as delay: fine for music, a second or more of
+     * lip sync under a video. While a phone app is open in the car the cable's tight limits apply.
+     */
+    private fun pacingLimits() =
+        if (overNetwork && PhoneAppDisplay.open.value == null) AudioPacing.Limits.NETWORK else AudioPacing.Limits.CABLE
 
     private fun sendLoop() {
         try {
